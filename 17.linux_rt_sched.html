@@ -100,7 +100,9 @@ today &rarr; two **dueling** schedulers
 
 ---
 
-### Linux | **scheduling goals**
+
+what does **Linux** want from its scheduler?
+
 
 ---
 
@@ -189,16 +191,16 @@ today &rarr; two **dueling** schedulers
 
 ### CFS | **idea**
 
-<center><div class="center" data-id="box" style="height: 75px; width: 1200px; background: orange;">
-threads get CPU time <b>proportional to their weight</b>
+<center><div class="center" data-id="box" style="height: 75px; width: 1182px; background: orange;">
+threads get CPU time proportional to their <b>weight</b>
 </div></center>
 
 ---
 
 ### CFS | **idea**
 
-<center><div class="center" data-id="box" style="height: 75px; width: 1200px; background: orange;">
-threads get CPU time <b>proportional to their weight</b>
+<center><div class="center" data-id="box" style="height: 75px; width: 1182px; background: orange;">
+threads get CPU time proportional to their <b>weight</b>
 </div></center>
 
 <br>
@@ -240,11 +242,11 @@ higher weight &rarr; **bigger** share of CPU
 
 ---
 
-### example | **CFS share**
+### example | **three** threads
 
 ---
 
-### example | **CFS share**
+### example | **three** threads
 
 weights <scb>1</scb>, <scb>2</scb>, <scb>3</scb>
 
@@ -252,7 +254,7 @@ weights <scb>1</scb>, <scb>2</scb>, <scb>3</scb>
 
 ---
 
-### example | **CFS share**
+### example | **three** threads
 
 weights <scb>1</scb>, <scb>2</scb>, <scb>3</scb>
 
@@ -262,13 +264,9 @@ $share(\tau_0) = \frac{1}{1 + 2 + 3} = \frac{1}{6}$
 
 ---
 
-### Linux | **weights**
-
 weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 
 ---
-
-### Linux | **weights**
 
 weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 
@@ -277,8 +275,6 @@ weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 | <scb>0</scb> | <scb>1024</scb> | default |
 
 ---
-
-### Linux | **weights**
 
 weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 
@@ -288,8 +284,6 @@ weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 | <scb>+1</scb> step | &divide; ~<scb>1.25</scb> | each step &asymp; <scb>1.25</scb>x apart |
 
 ---
-
-### Linux | **weights**
 
 weights come from **nice** values <scb>-20</scb>..<scb>19</scb>
 
@@ -509,24 +503,20 @@ Note:
 
 ---
 
-### CFS | **timeslices**
+
+how long should each thread **run**?
+
 
 ---
-
-### CFS | **timeslices**
 
 1. aim for **<scb>20</scb> ms** responsiveness
 
 ---
-
-### CFS | **timeslices**
 
 1. aim for **<scb>20</scb> ms** responsiveness
     - why?
 
 ---
-
-### CFS | **timeslices**
 
 1. aim for **<scb>20</scb> ms** responsiveness
     - why? humans notice lag at **10s of ms**
@@ -534,14 +524,10 @@ Note:
 
 ---
 
-### CFS | **timeslices**
-
 1. aim for **<scb>20</scb> ms** responsiveness
 2. preemptions at least **<scb>4</scb> ms** apart
 
 ---
-
-### CFS | **timeslices**
 
 1. aim for **<scb>20</scb> ms** responsiveness
 2. preemptions at least **<scb>4</scb> ms** apart
@@ -549,16 +535,12 @@ Note:
 
 ---
 
-### CFS | **timeslices**
-
 1. aim for **<scb>20</scb> ms** responsiveness
 2. preemptions at least **<scb>4</scb> ms** apart
     - why? context switches **aren't free**
     - **bound** overhead &rarr; keep utilization high
 
 ---
-
-### CFS | **timeslices**
 
 [both **heuristics**, tunable &rarr; real defaults scale with number of cores]
 
@@ -590,17 +572,15 @@ minimum quantum **wins** &rarr; round takes <scb>24</scb> ms, not <scb>20</scb>!
 
 ---
 
-### CFS | **tracking execution**
+
+how does CFS **track** execution?
+
 
 ---
-
-### CFS | **tracking execution**
 
 track each thread's **weighted** execution time
 
 ---
-
-### CFS | **tracking execution**
 
 track each thread's **weighted** execution time
 
@@ -608,8 +588,6 @@ track each thread's **weighted** execution time
 - $w_i$ &rarr; **weight** of $\tau_i$
 
 ---
-
-### CFS | **tracking execution**
 
 track each thread's **weighted** execution time
 
@@ -619,8 +597,6 @@ track each thread's **weighted** execution time
 $$we_i = \frac{exec_i}{w_i}$$
 
 ---
-
-### CFS | **tracking execution**
 
 track each thread's **weighted** execution time
 
@@ -633,13 +609,13 @@ always run thread with **lowest** $we_i$
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 weights <scb>1</scb>, <scb>2</scb>, <scb>3</scb>
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 all start at <scb>0</scb> &rarr; run $\tau_{0}$
 
@@ -661,7 +637,7 @@ all start at <scb>0</scb> &rarr; run $\tau_{0}$
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 $\tau_{1}$, $\tau_{2}$ tie at <scb>0</scb> &rarr; run $\tau_{1}$
 
@@ -684,7 +660,7 @@ $\tau_{1}$, $\tau_{2}$ tie at <scb>0</scb> &rarr; run $\tau_{1}$
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 $\tau_{2}$ lowest &rarr; run it
 
@@ -708,7 +684,7 @@ $\tau_{2}$ lowest &rarr; run it
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 $\tau_{2}$ still lowest [<scb>4/3</scb>]
 
@@ -733,7 +709,7 @@ $\tau_{2}$ still lowest [<scb>4/3</scb>]
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 $\tau_{1}$ lowest [<scb>2</scb>]
 
@@ -759,7 +735,7 @@ $\tau_{1}$ lowest [<scb>2</scb>]
 
 ---
 
-### example | **tracking execution**
+### example | **three** threads | **tracking**
 
 $\tau_{2}$ lowest [<scb>8/3</scb>]
 
@@ -811,6 +787,12 @@ $\tau_{2}$ lowest [<scb>8/3</scb>]
 <center><div class="center" data-id="box" style="height: 75px; width: 380px; background: orange;">
 <b>weighted fair!</b>
 </div></center>
+
+---
+
+
+how do we **implement** this efficiently?
+
 
 ---
 
@@ -940,19 +922,17 @@ se.load.weight                               :              1048576
 
 ---
 
-### CFS | **summary**
+
+so, how does CFS meet its **goals**?
+
 
 ---
-
-### CFS | **summary**
 
 | goal | mechanism | effect |
 |---|---|---|
 | small **response time** | pack **all** timeslices | within ~<scb>20</scb> ms |
 
 ---
-
-### CFS | **summary**
 
 | goal | mechanism | effect |
 |---|---|---|
@@ -960,8 +940,6 @@ se.load.weight                               :              1048576
 | favour **I/O-bound** | wake with **small** vruntime | runs **soon** |
 
 ---
-
-### CFS | **summary**
 
 | goal | mechanism | effect |
 |---|---|---|
@@ -970,8 +948,6 @@ se.load.weight                               :              1048576
 | high **utilization** | **minimum** quantum | <scb>4</scb> ms |
 
 ---
-
-### CFS | **summary**
 
 | goal | mechanism | effect |
 |---|---|---|
@@ -981,8 +957,6 @@ se.load.weight                               :              1048576
 | **fairness** | **every** runnable thread | gets a share |
 
 ---
-
-### CFS | **summary**
 
 | goal | mechanism | effect |
 |---|---|---|
@@ -995,24 +969,18 @@ se.load.weight                               :              1048576
 
 ---
 
-### CFS | **waking up**
-
-woken thread's vruntime:
+thread **wakes up** &rarr; its vruntime:
 - set just below **minimum** in tree
 
 ---
 
-### CFS | **waking up**
-
-woken thread's vruntime:
+thread **wakes up** &rarr; its vruntime:
 - set just below **minimum** in tree
 - **not** reset to <scb>0</scb>
 
 ---
 
-### CFS | **waking up**
-
-woken thread's vruntime:
+thread **wakes up** &rarr; its vruntime:
 - set just below **minimum** in tree
 - **not** reset to <scb>0</scb>
 
@@ -1046,6 +1014,7 @@ long sleepers &rarr; **can't hog** CPU!
 |---|---|
 | theoretical backing | EEVDF &rarr; **bounds** on received CPU time |
 | Linux <scb>6.6</scb> [2023] | CFS **replaced** by EEVDF itself! |
+||
 
 <br>
 
@@ -1091,17 +1060,13 @@ but...what's the **catch**?
 
 ---
 
-### CFS | **cons**
-
-share depends on:
+CFS share depends on:
 - **how many** threads are runnable
 - their **weights**
 
 ---
 
-### CFS | **cons**
-
-share depends on:
+CFS share depends on:
 - **how many** threads are runnable
 - their **weights**
 
@@ -1111,13 +1076,9 @@ changes **dynamically**!
 
 ---
 
-### CFS | **cons**
-
 guaranteed to run <scb>$e$</scb> time units within window <scb>$w$</scb>?
 
 ---
-
-### CFS | **cons**
 
 ## **no!**
 
@@ -1178,23 +1139,17 @@ computation that **controls** the physical world
 
 ---
 
-### real-time systems | **why different?**
-
-how is this **not** "computation as normal"?
+how is this **not** "_computation as normal_"?
 
 ---
 
-### real-time systems | **why different?**
-
-how is this **not** "computation as normal"?
+how is this **not** "_computation as normal_"?
 
 - results must arrive **in time**
 
 ---
 
-### real-time systems | **why different?**
-
-how is this **not** "computation as normal"?
+how is this **not** "_computation as normal_"?
 
 - results must arrive **in time**
 - deadline comes from **physics**!
@@ -1209,18 +1164,18 @@ _e.g._ anti-lock brakes [ABS]
 
 ---
 
-### example | **ABS**
+### example | **anti-lock brakes** [ABS]
 
 ---
 
-### example | **ABS**
+### example | **anti-lock brakes** [ABS]
 
 1. brake hard &rarr; wheel **locks**
     - starts to **skid**
 
 ---
 
-### example | **ABS**
+### example | **anti-lock brakes** [ABS]
 
 1. brake hard &rarr; wheel **locks**
     - starts to **skid**
@@ -1229,7 +1184,7 @@ _e.g._ anti-lock brakes [ABS]
 
 ---
 
-### example | **ABS**
+### example | **anti-lock brakes** [ABS]
 
 1. brake hard &rarr; wheel **locks**
     - starts to **skid**
@@ -1256,8 +1211,6 @@ adhere &rarr; to **world's** timing constraints
 
 ---
 
-### real-time | **time-awareness**
-
 <scb>300</scb> ms covers:
 - sensor
 - network
@@ -1265,8 +1218,6 @@ adhere &rarr; to **world's** timing constraints
 - actuator
 
 ---
-
-### real-time | **time-awareness**
 
 <scb>300</scb> ms covers:
 - sensor
@@ -1413,17 +1364,20 @@ ECU's **own** deadline &rarr; **shorter**!
 | **manipulating** robots | < <scb>10</scb> ms |
 | **driving** robots | < <scb>100</scb> ms |
 | vehicles [traction control, ABS] | <scb>10</scb>-<scb>100</scb> ms |
+||
 
 [orders of magnitude &rarr; rules of thumb]
 
 ---
 
-### real-time | **goals**
+
+what is the **goal** of a real-time system?
+
 
 ---
 
-<center><div class="center" data-id="box" style="height: 75px; width: 760px; background: orange;">
-<b>every task: response time &le; deadline</b>
+<center><div class="center" data-id="box" style="height: 75px; width: 896px; background: orange;">
+every task: response time <b>&le; deadline</b>
 </div></center>
 
 ---
@@ -1557,6 +1511,7 @@ task $\tau_{i}$ &rarr; an **abstraction** of a computation
 | **period** | $p_i$ | activates [wakes up] every $p_i$ time units |
 | **WCET** | $e_i$ | each activation runs for **at most** $e_i$ |
 | **deadline** | $d_i$ | $p_i$ after activation [= next activation] |
+||
 
 <br>
 
@@ -1654,25 +1609,21 @@ gaps &rarr; **preemptions**
 
 ---
 
-### fixed priority | **assignment**
-
----
-
 how do we **assign** a priority $\sigma_i$ to each task?
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 one core, **preemptive** fixed priority
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 one core, **preemptive** fixed priority
 
@@ -1691,7 +1642,7 @@ will we meet **all** deadlines?
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 $\tau_{1}$ [high] runs first
 
@@ -1699,7 +1650,7 @@ $\tau_{1}$ [high] runs first
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 $\tau_{1}$ [high] runs first
 
@@ -1709,7 +1660,7 @@ $\tau_{1}$ [high] runs first
 
 ---
 
-### example | **fixed priority**
+### example | **two** tasks | **fixed priority**
 
 <img src="./img/linux_rt_sched/fp_miss.png" height="380">
 
@@ -1819,26 +1770,22 @@ model &rarr; talk about **precisely specified** idea...
 
 ---
 
-### analysis | **schedulability**
+
+how do we **know** every deadline will be met?
+
 
 ---
-
-### analysis | **schedulability**
 
 schedulability analysis:
 - **mathematical** analysis
 
 ---
-
-### analysis | **schedulability**
 
 schedulability analysis:
 - **mathematical** analysis
 - uses **task model**
 
 ---
-
-### analysis | **schedulability**
 
 schedulability analysis:
 - **mathematical** analysis
@@ -1846,8 +1793,6 @@ schedulability analysis:
 - which describes **implementation**
 
 ---
-
-### analysis | **schedulability**
 
 schedulability analysis:
 - **mathematical** analysis
@@ -1860,7 +1805,9 @@ so system controls world **predictably**!
 
 ---
 
-### response-time analysis | **RTA**
+
+how do we **compute** the worst-case response time?
+
 
 ---
 
@@ -1888,21 +1835,15 @@ assumes **fixed-priority** scheduling
 
 ---
 
-### RTA | **intuition**
-
 over a window of time <scb>w</scb>...
 
 ---
-
-### RTA | **intuition**
 
 over a window of time <scb>w</scb>...
 
 ...how much do **higher**-priority tasks **interfere**?
 
 ---
-
-### RTA | **intuition**
 
 over a window of time <scb>w</scb>...
 
@@ -1933,7 +1874,7 @@ how would **you** calculate interference?
 
 ---
 
-### example | interference **scenario I**
+### example | **two** tasks [scenario I]
 
 | task | $e_i$ | $p_i$ | priority |
 |---|---|---|---|
@@ -1943,7 +1884,7 @@ how would **you** calculate interference?
 
 ---
 
-### example | interference **scenario I**
+### example | **two** tasks [scenario I]
 
 interference on $\tau_{0}$?
 
@@ -1951,7 +1892,7 @@ interference on $\tau_{0}$?
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 | task | $e_i$ | $p_i$ | priority |
 |---|---|---|---|
@@ -1963,7 +1904,7 @@ interference on $\tau_{2}$?
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 $\tau_{0}$ runs first [highest]
 
@@ -1971,7 +1912,7 @@ $\tau_{0}$ runs first [highest]
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 $\tau_{1}$ runs
 
@@ -1979,7 +1920,7 @@ $\tau_{1}$ runs
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 $\tau_{0}$ activates again &rarr; **preempts** $\tau_{1}$
 
@@ -1987,7 +1928,7 @@ $\tau_{0}$ activates again &rarr; **preempts** $\tau_{1}$
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 $\tau_{1}$ finishes
 
@@ -1995,7 +1936,7 @@ $\tau_{1}$ finishes
 
 ---
 
-### example | interference **scenario II**
+### example | **three** tasks [scenario II]
 
 finally $\tau_{2}$ &rarr; done at <scb>6</scb>
 
@@ -2004,10 +1945,6 @@ finally $\tau_{2}$ &rarr; done at <scb>6</scb>
 ---
 
 can we **compute** this without drawing?
-
----
-
-### RTA | **the equation**
 
 ---
 
@@ -2086,21 +2023,15 @@ don't forget our **own** execution time!
 
 ---
 
-### RTA | **iteration**
-
 window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 
 ---
-
-### RTA | **iteration**
 
 window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 
 1. start with $w = e_i$
 
 ---
-
-### RTA | **iteration**
 
 window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 
@@ -2108,8 +2039,6 @@ window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 2. recompute until it **stops** changing
 
 ---
-
-### RTA | **iteration**
 
 window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 
@@ -2119,11 +2048,11 @@ window <scb>$w$</scb> **grows** &rarr; more interference fits in it
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 scenario II, $\tau_{2}$:
 - $e_2 = 1$
@@ -2131,7 +2060,7 @@ scenario II, $\tau_{2}$:
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 $RTA_2(1) = 1 + \lceil 1/6 \rceil \cdot 3 + \lceil 1/3 \rceil \cdot 1 = \mathbf{5}$
 
@@ -2139,7 +2068,7 @@ $RTA_2(1) = 1 + \lceil 1/6 \rceil \cdot 3 + \lceil 1/3 \rceil \cdot 1 = \mathbf{
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 $RTA_2(5) = 1 + \lceil 5/6 \rceil \cdot 3 + \lceil 5/3 \rceil \cdot 1 = \mathbf{6}$
 
@@ -2147,7 +2076,7 @@ $RTA_2(5) = 1 + \lceil 5/6 \rceil \cdot 3 + \lceil 5/3 \rceil \cdot 1 = \mathbf{
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 $RTA_2(6) = 1 + \lceil 6/6 \rceil \cdot 3 + \lceil 6/3 \rceil \cdot 1 = \mathbf{6}$
 
@@ -2155,13 +2084,13 @@ $RTA_2(6) = 1 + \lceil 6/6 \rceil \cdot 3 + \lceil 6/3 \rceil \cdot 1 = \mathbf{
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 <scb>6</scb> = <scb>6</scb> &rarr; **converged**
 
 ---
 
-### example | **RTA**
+### example | **RTA** of $\tau_{2}$
 
 <scb>6</scb> = <scb>6</scb> &rarr; **converged**
 
@@ -2171,14 +2100,14 @@ $RTA_2(6) = 1 + \lceil 6/6 \rceil \cdot 3 + \lceil 6/3 \rceil \cdot 1 = \mathbf{
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 now make $\tau_{2}$ slightly **longer**:
 - $e_2 = 2$
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 | window | calculation | RTA |
 |---|---|---|
@@ -2186,7 +2115,7 @@ now make $\tau_{2}$ slightly **longer**:
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 | window | calculation | RTA |
 |---|---|---|
@@ -2195,7 +2124,7 @@ now make $\tau_{2}$ slightly **longer**:
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 | window | calculation | RTA |
 |---|---|---|
@@ -2206,13 +2135,14 @@ now make $\tau_{2}$ slightly **longer**:
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 | window | calculation | RTA |
 |---|---|---|
 | <scb>2</scb> | $2 + \lceil 2/6 \rceil \cdot 3 + \lceil 2/3 \rceil \cdot 1$ | <scb>6</scb> |
 | <scb>6</scb> | $2 + \lceil 6/6 \rceil \cdot 3 + \lceil 6/3 \rceil \cdot 1$ | <scb>7</scb> |
 | <scb>7</scb> | $2 + \lceil 7/6 \rceil \cdot 3 + \lceil 7/3 \rceil \cdot 1$ | **<scb>11</scb>** |
+||
 
 <br>
 
@@ -2220,13 +2150,13 @@ now make $\tau_{2}$ slightly **longer**:
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 sanity check &rarr; **utilization**
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 sanity check &rarr; **utilization**
 
@@ -2235,7 +2165,7 @@ sanity check &rarr; **utilization**
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 sanity check &rarr; **utilization**
 
@@ -2243,7 +2173,7 @@ $$U = \frac{1}{3} + \frac{3}{6} + \frac{2}{9} \approx 1.06 > 1$$
 
 ---
 
-### example | **RTA II**
+### example | **RTA** of $\tau_{2}$ | $e_2 = 2$
 
 sanity check &rarr; **utilization**
 
@@ -2392,24 +2322,20 @@ e2 = 2:
 
 ---
 
-### real-time | **what have we done?**
+
+so, what have we **done**?
+
 
 ---
-
-### real-time | **what have we done?**
 
 1. created a **task model**
 
 ---
-
-### real-time | **what have we done?**
 
 1. created a **task model**
 2. backed up by an **implementation** [FP scheduler]
 
 ---
-
-### real-time | **what have we done?**
 
 1. created a **task model**
 2. backed up by an **implementation** [FP scheduler]
@@ -2425,11 +2351,11 @@ we can <b>prove</b> system meets its physical deadlines!
 
 ---
 
-### RTA | **practical concerns**
+
+what **practical** concerns do we need to think about?
+
 
 ---
-
-### RTA | **practical concerns**
 
 1. **shared resources**
     - locks around shared data structures
@@ -2548,6 +2474,12 @@ $$RTA_i(w^{n}) = e_i + \color{darkred}{B_i} + \sum_{j \in HP(i)} \left\lceil \fr
 ---
 
 RTA &rarr; very **extensible**!
+
+---
+
+
+what about **many** cores?
+
 
 ---
 

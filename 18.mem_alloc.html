@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **memory allocation**
+### <scb>malloc()</scb>/<scb>free()</scb>
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| resource | managed in | question |
+| --- | --- | --- |
+| **CPU** | **time** | **who** runs next? |
+
+---
+
+| resource | managed in | question |
+| --- | --- | --- |
+| **CPU** | **time** | **who** runs next? |
+| **memory** | **space** | **who** gets **which bytes**? |
+||
+
+---
+
+today &rarr; second half of course...
+
+**<span style="background-color: darkred; color: white;">&nbsp; spatial &nbsp;</span>** resource management
+
+---
+
+## memory **management**
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### memory management
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/dimms.png" height="300">
+
+</div>
+
+<div>
+
+**physical memory** &rarr; DIMMs in machine
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### memory management
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/dimms.png" height="300">
+
+</div>
+
+<div>
+
+**physical memory** &rarr; DIMMs in machine
+
+- array of bits
+- from <scb>0</scb> &rarr; <scb>MAX_MEM</scb> <br> &rarr; _e.g._ <scb>0</scb> &rarr; <scb>8 GiB</scb>
+
+</div>
+</div>
+
+---
+
+can programs execute with this simple memory?
+
+---
+
+can programs execute with this simple memory?
+
+...so aren't we done?
+
+---
+
+how should OS **manage** memory?
+
+---
+
+**problems** 
+
+- memory as one array
+- split between processes?
+
+---
+
+each process &rarr; its **own** <span style="background-color: darkred; color: white;">&nbsp; **virtual address space** &nbsp;</span>
+
+---
+
+<!-- .slide: data-background-color="black" -->
+
+<font color="white">each process &rarr; its own little **world**</font>
+
+<img src="./img/mem_alloc/matrix_agents.png" height="380">
+
+<font size="4" color="grey">[The Matrix, 1999, Warner Bros. Pictures]</font>
+
+---
+
+<!-- .slide: data-background-color="black" -->
+
+<font color="white">each process &rarr; its own little **world**</font>
+
+<img src="./img/mem_alloc/matrix_agents.png" height="380">
+
+<font color="#7CFC00">hint &rarr; "_the Matrix is **control**_"</font>
+
+<font size="4" color="grey">[The Matrix, 1999, Warner Bros. Pictures]</font>
+
+---
+
+- each process &rarr; "owns" **all** memory
+
+---
+
+- each process &rarr; "owns" **all** memory
+- OS keeps **control** &rarr; illusion, **not reality**
+
+---
+
+- each process &rarr; "owns" **all** memory
+- OS keeps **control** &rarr; illusion, **not reality**
+
+<br>
+<br>
+
+[**how** it is provided &rarr; page tables, in two lectures]
+
+---
+
+
+what does a process's **address space** look like?
+
+
+---
+
+### virtual address space | **layout**
+
+<img src="./img/mem_alloc/vas_1.png" height="660">
+
+---
+
+### virtual address space | **layout**
+
+<img src="./img/mem_alloc/vas_2.png" height="660">
+
+---
+
+### virtual address space | **layout**
+
+<img src="./img/mem_alloc/vas_3.png" height="660">
+
+---
+
+### virtual address space | **layout**
+
+<img src="./img/mem_alloc/vas_4.png" height="660">
+
+---
+
+### virtual address space | **layout**
+
+<img src="./img/mem_alloc/vas_5.png" height="660">
+
+---
+
+### virtual address space | **layout**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/vas_5.png" height="460">
+
+</div>
+
+<div>
+
+| region | grows | managed by |
+|---|---|---|
+| **heap** | **up** | <scb>malloc()</scb>/<scb>free()</scb> |
+
+</div>
+</div>
+
+---
+
+### virtual address space | **layout**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/vas_5.png" height="460">
+
+</div>
+
+<div>
+
+| region | grows | managed by |
+|---|---|---|
+| **heap** | **up** | <scb>malloc()</scb>/<scb>free()</scb> |
+| **stack** | **down** | function calls |
+||
+
+</div>
+</div>
+
+---
+
+### virtual address space | **real systems**
+
+reality &rarr; more complicated
+
+<img src="./img/mem_alloc/vas_linux.png" height="660">
+
+---
+
+### virtual address space | **real systems**
+
+| region | why |
+|---|---|
+| **NULL** guard | dereference <scb>NULL</scb> &rarr; **fault** |
+
+---
+
+### virtual address space | **real systems**
+
+| region | why |
+|---|---|
+| **NULL** guard | dereference <scb>NULL</scb> &rarr; **fault** |
+| **libs** | shared libraries <br> big <scb>malloc()</scb>s [<scb>mmap()</scb>] |
+
+---
+
+### virtual address space | **real systems**
+
+| region | why |
+|---|---|
+| **NULL** guard | dereference <scb>NULL</scb> &rarr; **fault** |
+| **libs** | shared libraries <br> big <scb>malloc()</scb>s [<scb>mmap()</scb>] |
+| **many stacks** | **one** per thread |
+||
+
+---
+
+what about <scb>xv6</scb>?
+
+---
+
+### virtual address space | <scb>xv6</scb>
+
+<img src="./img/mem_alloc/vas_xv6.png" height="660">
+
+---
+
+### virtual address space | <scb>xv6</scb>
+
+- user memory &rarr; <scb>0</scb> to <scb>KERNBASE</scb> <br> &rarr; <scb>0x80000000</scb> = <scb>2 GiB</scb>
+- stack &rarr; **one** page [<scb>4 KiB</scb>], **below** heap
+- heap &rarr; grows **up** with <scb>sbrk()</scb>
+
+
+Note:
+- The original slide labels the simple layout as xv6 with a top of 3 GiB; x86 xv6 maps user memory from 0 to KERNBASE (0x80000000 = 2 GiB), and exec() puts a one-page stack (plus guard page) right above text+data, with the heap growing above the stack via sbrk(). 3 GiB is the classic 32-bit Linux split.
+
+---
+
+see <scb>exec.c</scb>
+
+"_allocate two pages... use second as user stack_"
+
+---
+
+
+where do **local variables** live?
+
+
+---
+
+stack &rarr; grows **down** [on x86, at least]
+
+---
+
+stack &rarr; grows **down** [on x86, at least]
+
+how **big** should it be?
+
+---
+
+| fixed size | problem |
+|---|---|
+| <scb>32 MiB</scb> | **waste** for most programs |
+
+---
+
+| fixed size | problem |
+|---|---|
+| <scb>32 MiB</scb> | **waste** for most programs |
+| <scb>4 KiB</scb> | **too small** <br> large locals, deep recursion |
+||
+
+---
+
+| fixed size | problem |
+|---|---|
+| <scb>32 MiB</scb> | **waste** for most programs |
+| <scb>4 KiB</scb> | **too small** <br> large locals, deep recursion |
+||
+
+stack size &rarr; depends on **how** program runs!
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+1. access just **below** stack
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+1. access just **below** stack
+2. **page fault**
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+1. access just **below** stack
+2. **page fault**
+3. kernel **allocates** more memory
+4. resumes
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+1. access just **below** stack
+2. **page fault**
+3. kernel **allocates** more memory
+4. resumes
+
+<br>
+
+stack grows **automatically**!
+
+---
+
+<sc>Linux</sc> &rarr; **<span style="background-color: darkred; color: white;">&nbsp; expandable &nbsp;</span>** memory
+
+1. access just **below** stack
+2. **page fault**
+3. kernel **allocates** more memory
+4. resumes
+
+<br>
+
+stack grows **automatically**!
+
+[<scb>xv6</scb> &rarr; fixed **one** page!]
+
+---
+
+
+what about the **heap**?
+
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; how are they implemented?
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; how are they implemented?
+
+system calls?
+
+---
+
+| implemented as | cost per call |
+|---|---|
+| **system call** | **~100s** of cycles <br> [kernel entry + exit] |
+
+---
+
+| implemented as | cost per call |
+|---|---|
+| **system call** | **~100s** of cycles <br> [kernel entry + exit] |
+| what we **want** | **~20** cycles! |
+||
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; a **<span style="background-color: darkred; color: white;">&nbsp; library! &nbsp;</span>**
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; a **<span style="background-color: darkred; color: white;">&nbsp; library! &nbsp;</span>**
+
+1. ask kernel for a **big** chunk
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; a **<span style="background-color: darkred; color: white;">&nbsp; library! &nbsp;</span>**
+
+1. ask kernel for a **big** chunk
+2. hand out **small** pieces in user-level
+
+---
+
+<scb>malloc()</scb>/<scb>free()</scb> &rarr; a **<span style="background-color: darkred; color: white;">&nbsp; library! &nbsp;</span>**
+
+1. ask kernel for a **big** chunk
+2. hand out **small** pieces in user-level
+3. syscall **only** when out of memory
+
+---
+
+### processes' memory | **heap**
+
+| system | system call | what it does |
+|---|---|---|
+| <scb>xv6</scb> | <scb>sbrk(n)</scb> | grow heap by <scb>n</scb> bytes |
+
+---
+
+### processes' memory | **heap**
+
+| system | system call | what it does |
+|---|---|---|
+| <scb>xv6</scb> | <scb>sbrk(n)</scb> | grow heap by <scb>n</scb> bytes |
+| <sc>Linux</sc> | <scb>brk()</scb>/<scb>sbrk()</scb> | grow main heap <br> [small allocations] |
+
+---
+
+### processes' memory | **heap**
+
+| system | system call | what it does |
+|---|---|---|
+| <scb>xv6</scb> | <scb>sbrk(n)</scb> | grow heap by <scb>n</scb> bytes |
+| <sc>Linux</sc> | <scb>brk()</scb>/<scb>sbrk()</scb> | grow main heap <br> [small allocations] |
+| <sc>Linux</sc> | <scb>mmap()</scb> | **separate** region <br> [big allocations, <scb>&ge; 128 KiB</scb>] |
+||
+
+Note:
+- The lecture says malloc uses mmap in Linux; glibc actually uses brk/sbrk for the main heap and mmap only for large requests (default M_MMAP_THRESHOLD = 128 KiB) and for per-thread arenas. The program on the next slides shows both.
+- A syscall round trip is more like 100+ ns (hundreds of cycles) on modern CPUs with mitigations; the lecture's "~100 cycles" is a lower bound.
+
+---
+
+let's **test** it! [<scb>heap_syscalls.c</scb>]
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb>
+
+```C
+#define _DEFAULT_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(void) {
+    char *brk0 = sbrk(0);                      // current end of heap ("program break")
+    char *small = malloc(16);
+    char *brk1 = sbrk(0);
+    char *big = malloc(1 << 20);               // 1 MiB
+    char *brk2 = sbrk(0);
+
+    printf("break at start      : %p\n", brk0);
+    printf("malloc(16)    -> %p   break now %p (grew %ld KiB)\n", small, brk1, (long)(brk1 - brk0) / 1024);
+    printf("malloc(1 MiB) -> %p   break now %p (grew %ld KiB)\n", big, brk2, (long)(brk2 - brk1) / 1024);
+    return 0;
+}
+```
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb>
+
+```C [7|8-9|10-11|13-15]
+#define _DEFAULT_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(void) {
+    char *brk0 = sbrk(0);                      // current end of heap ("program break")
+    char *small = malloc(16);
+    char *brk1 = sbrk(0);
+    char *big = malloc(1 << 20);               // 1 MiB
+    char *brk2 = sbrk(0);
+
+    printf("break at start      : %p\n", brk0);
+    printf("malloc(16)    -> %p   break now %p (grew %ld KiB)\n", small, brk1, (long)(brk1 - brk0) / 1024);
+    printf("malloc(1 MiB) -> %p   break now %p (grew %ld KiB)\n", big, brk2, (long)(brk2 - brk1) / 1024);
+    return 0;
+}
+```
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb>
+
+```C
+#define _DEFAULT_SOURCE
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(void) {
+    char *brk0 = sbrk(0);                      // current end of heap ("program break")
+    char *small = malloc(16);
+    char *brk1 = sbrk(0);
+    char *big = malloc(1 << 20);               // 1 MiB
+    char *brk2 = sbrk(0);
+
+    printf("break at start      : %p\n", brk0);
+    printf("malloc(16)    -> %p   break now %p (grew %ld KiB)\n", small, brk1, (long)(brk1 - brk0) / 1024);
+    printf("malloc(1 MiB) -> %p   break now %p (grew %ld KiB)\n", big, brk2, (long)(brk2 - brk1) / 1024);
+    return 0;
+}
+```
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb>
+
+what do you **expect**?
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb> | **results**
+
+```
+$ ./heap_syscalls
+break at start      : 0xaaaae8c9c000
+malloc(16)    -> 0xaaaae8c9c2a0   break now 0xaaaae8cbd000 (grew 132 KiB)
+malloc(1 MiB) -> 0xffffaf82f010   break now 0xaaaae8cbd000 (grew 0 KiB)
+```
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb> | **results**
+
+```
+$ ./heap_syscalls
+break at start      : 0xaaaae8c9c000
+malloc(16)    -> 0xaaaae8c9c2a0   break now 0xaaaae8cbd000 (grew 132 KiB)
+malloc(1 MiB) -> 0xffffaf82f010   break now 0xaaaae8cbd000 (grew 0 KiB)
+```
+
+| call | memory from | note |
+|---|---|---|
+| <scb>malloc(16)</scb> | **heap** [<scb>brk</scb>] | asked kernel for <scb>132 KiB</scb>! |
+
+---
+
+### example | **small** vs **big** <scb>malloc()</scb> | **results**
+
+```
+$ ./heap_syscalls
+break at start      : 0xaaaae8c9c000
+malloc(16)    -> 0xaaaae8c9c2a0   break now 0xaaaae8cbd000 (grew 132 KiB)
+malloc(1 MiB) -> 0xffffaf82f010   break now 0xaaaae8cbd000 (grew 0 KiB)
+```
+
+| call | memory from | note |
+|---|---|---|
+| <scb>malloc(16)</scb> | **heap** [<scb>brk</scb>] | asked kernel for <scb>132 KiB</scb>! |
+| <scb>malloc(1 MiB)</scb> | <scb>mmap()</scb> region | **far** away, break unchanged |
+||
+
+<font size="4">[64-bit <sc>Linux</sc>, glibc]</font>
+
+---
+
+next ~<scb>4200</scb> <scb>malloc(16)</scb>s &rarr; **no** system calls!
+
+[each takes a <scb>32</scb>-byte chunk &rarr; header + alignment]
+
+---
+
+memory allocation/deallocation &rarr; **difficult**
+
+---
+
+memory allocation/deallocation &rarr; **difficult**
+
+so, what should a heap allocator **optimize** for?
+
+---
+
+| goal | means | maximize/minimize? |
+|---|---|---|
+| **efficiency** | **constant** costs per call <br> [not just big-O] | |
+
+---
+
+| goal | means | maximize/minimize? |
+|---|---|---|
+| **efficiency** | **constant** costs per call <br> [not just big-O] | **<span style="background-color: darkred; color: white;">&nbsp; minimize &nbsp;</span>** |
+
+---
+
+| goal | means | maximize/minimize? |
+|---|---|---|
+| **efficiency** | **constant** costs per call <br> [not just big-O] | **<span style="background-color: darkred; color: white;">&nbsp; minimize &nbsp;</span>** |
+| **memory usage** | memory we **can't** hand out <br> [waste] | |
+
+---
+
+| goal | means | maximize/minimize? |
+|---|---|---|
+| **efficiency** | **constant** costs per call <br> [not just big-O] | **<span style="background-color: darkred; color: white;">&nbsp; minimize &nbsp;</span>** |
+| **memory usage** | memory we **can't** hand out <br> [waste] | **<span style="background-color: darkred; color: white;">&nbsp; minimize &nbsp;</span>** |
+||
+
+---
+
+where do we keep **data structures** that describe memory?
+
+---
+
+### memory **data structures**
+
+- can't call <scb>malloc()</scb> 
+
+
+---
+
+### memory **data structures**
+
+- can't call <scb>malloc()</scb> &rarr; we **are** <scb>malloc()</scb>!
+
+---
+
+### memory **data structures**
+
+- can't call <scb>malloc()</scb> &rarr; we **are** <scb>malloc()</scb>!
+- **chicken and egg**!
+
+---
+
+### memory **data structures**
+
+- can't call <scb>malloc()</scb> &rarr; we **are** <scb>malloc()</scb>!
+- **chicken and egg**!
+
+<br>
+
+[one reason <scb>malloc()</scb> is written in **memory-unsafe** <sc>C</sc>]
+
+---
+
+
+how do we **implement** <scb>malloc()</scb>/<scb>free()</scb>?
+
+
+---
+
+let's follow a **real** heap...
+
+<font size="6">[offsets from <scb>freelist_alloc.c</scb>, later]</font>
+
+---
+
+### example | **real** heap
+
+<img src="./img/mem_alloc/heap_1.png" height="380">
+
+---
+
+### example | **real** heap
+
+<img src="./img/mem_alloc/heap_2.png" height="420">
+
+---
+
+### example | **real** heap
+
+<img src="./img/mem_alloc/heap_3.png" height="560">
+
+---
+
+### example | **real** heap
+
+<img src="./img/mem_alloc/heap_4.png" height="660">
+
+---
+
+### example | **real** heap
+
+<img src="./img/mem_alloc/heap_5.png" height="760">
+
+---
+
+two questions:
+
+1. how do we **track** free "regions"?
+
+---
+
+two questions:
+
+1. how do we **track** free "regions"?
+2. <scb>free(ptr)</scb> &rarr; how do we know **how big** <scb>ptr</scb> is?
+
+---
+
+regions &rarr; **not used** by anyone...
+
+---
+
+regions &rarr; **not used** by anyone...
+
+...so store data structure **inside** them!
+
+---
+
+### tracking regions | **free list**
+
+<img src="./img/mem_alloc/freelist_1.png" height="600">
+
+---
+
+### tracking regions | a **<span style="background-color: darkred; color: white;">&nbsp; free list &nbsp;</span>** is born!
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+- linked list
+
+</div>
+</div>
+
+---
+
+### tracking regions | a **free list** is born!
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+- linked list
+- **of** free memory
+
+</div>
+</div>
+
+---
+
+### tracking regions | a **free list** is born!
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+- linked list
+- **of** free memory
+- **in** free memory
+
+</div>
+</div>
+
+---
+
+### tracking regions | **free list**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+<scb>malloc(n)</scb>:
+
+1. walk free list
+
+</div>
+</div>
+
+---
+
+### tracking regions | **free list**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+<scb>malloc(n)</scb>:
+
+1. walk free list
+2. find region such that, <br> <scb>size_of_region &ge; n</scb>
+
+</div>
+</div>
+
+---
+
+### tracking regions | **free list**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_free_list.png" height="260">
+
+</div>
+
+<div>
+
+<scb>malloc(n)</scb>:
+
+1. walk free list
+2. find region such that, <br> <scb>size_of_region &ge; n</scb>
+3. **split** &rarr; rest stays (a smaller) region
+
+</div>
+</div>
+
+---
+
+<scb>free()</scb> &rarr; gets **only** a pointer, no size!
+
+---
+
+<scb>free()</scb> &rarr; gets **only** a pointer, no size!
+
+so, how do we know how much space in empty "region"?
+
+---
+
+<scb>free()</scb> &rarr; gets **only** a pointer, no size!
+
+- store size in a **header**
+
+---
+
+<scb>free()</scb> &rarr; gets **only** a pointer, no size!
+
+- store size in a **header**
+- **directly before** memory returned by <scb>malloc()</scb>
+
+---
+
+### <scb>free(ptr)</scb> | **header**
+
+<img src="./img/mem_alloc/header_1.png" height="600">
+
+---
+
+### <scb>free(ptr)</scb> | **header**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_header.png" height="230">
+
+</div>
+
+<div>
+
+| color | what | where |
+|---|---|---|
+| [**<font color="green">green</font>**] | **header** | before **allocated** memory |
+| [**<font color="red">red</font>**] | **free list** node | start of each **region** |
+||
+
+</div>
+</div>
+
+---
+
+cost &rarr; <scb>malloc(n)</scb> uses <scb>n + sizeof(header)</scb> bytes
+
+---
+
+<scb>n + sizeof(header)</scb> bytes
+
+- header &rarr; **wasted** memory, on **every** allocation!
+
+---
+
+<scb>n + sizeof(header)</scb> bytes
+
+- header &rarr; **wasted** memory, on **every** allocation!
+- keep it **small**
+
+---
+
+how does <scb>malloc()</scb> return address **after** header?
+
+---
+
+### header | **pointer tricks**
+
+<img src="./img/mem_alloc/header_zoom_1.png" height="460">
+
+---
+
+### header | **pointer tricks**
+
+```C
+void *malloc(size_t sz) {
+    struct header *h;
+
+    h = find_free_chunk(sz);   // walk free list, update it, set h->size
+    return (void *)&h[1];      // memory *after* header
+}
+
+void free(void *ptr) {
+    struct header *ptr_h = ptr;
+    struct header *h     = &ptr_h[-1];   // header *before* memory
+    /* ... h->size tells us how big it is ... */
+}
+```
+
+---
+
+### header | **pointer tricks**
+
+```C [4|5|9|10]
+void *malloc(size_t sz) {
+    struct header *h;
+
+    h = find_free_chunk(sz);   // walk free list, update it, set h->size
+    return (void *)&h[1];      // memory *after* header
+}
+
+void free(void *ptr) {
+    struct header *ptr_h = ptr;
+    struct header *h     = &ptr_h[-1];   // header *before* memory
+    /* ... h->size tells us how big it is ... */
+}
+```
+
+---
+
+### header | **pointer tricks**
+
+```C
+void *malloc(size_t sz) {
+    struct header *h;
+
+    h = find_free_chunk(sz);   // walk free list, update it, set h->size
+    return (void *)&h[1];      // memory *after* header
+}
+
+void free(void *ptr) {
+    struct header *ptr_h = ptr;
+    struct header *h     = &ptr_h[-1];   // header *before* memory
+    /* ... h->size tells us how big it is ... */
+}
+```
+
+---
+
+### header | **pointer tricks**
+
+<img src="./img/mem_alloc/header_zoom_2.png" height="460">
+
+<br>
+
+[array indexing, even negative &rarr; same as pointer arithmetic]
+
+---
+
+### header | **pointer tricks**
+
+```C
+void *malloc(size_t sz) {
+    struct header *h;
+
+    h = find_free_chunk(sz);   // walk free list, update it, set h->size
+    return (void *)&h[1];      // memory *after* header
+}
+
+void free(void *ptr) {
+    struct header *ptr_h = ptr;
+    struct header *h     = &ptr_h[-1];   // header *before* memory
+    /* ... h->size tells us how big it is ... */
+}
+```
+
+---
+
+do **real** allocators do this?
+
+---
+
+let's **peek** at glibc [<scb>glibc_chunk.c</scb>]
+
+---
+
+### example | **glibc header**
+
+```C
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    size_t req[] = {1, 24, 25, 90, 1000};
+    for (int i = 0; i < 5; i++) {
+        size_t *p = malloc(req[i]);
+        size_t hdr = p[-1];                    // size field sits right before the pointer
+        printf("malloc(%4zu): chunk %4zu bytes, low bits = %zu  (prev in use = %zu)\n",
+               req[i], hdr & ~(size_t)7, hdr & 7, hdr & 1);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **glibc header**
+
+```C [5|7|8|9-10|12]
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    size_t req[] = {1, 24, 25, 90, 1000};
+    for (int i = 0; i < 5; i++) {
+        size_t *p = malloc(req[i]);
+        size_t hdr = p[-1];                    // size field sits right before the pointer
+        printf("malloc(%4zu): chunk %4zu bytes, low bits = %zu  (prev in use = %zu)\n",
+               req[i], hdr & ~(size_t)7, hdr & 7, hdr & 1);
+    }
+    return 0;
+}
+```
+---
+
+### example | **glibc header**
+
+```C
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void) {
+    size_t req[] = {1, 24, 25, 90, 1000};
+    for (int i = 0; i < 5; i++) {
+        size_t *p = malloc(req[i]);
+        size_t hdr = p[-1];                    // size field sits right before the pointer
+        printf("malloc(%4zu): chunk %4zu bytes, low bits = %zu  (prev in use = %zu)\n",
+               req[i], hdr & ~(size_t)7, hdr & 7, hdr & 1);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **glibc header**
+
+```
+$ ./glibc_chunk
+malloc(   1): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  24): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  25): chunk   48 bytes, low bits = 1  (prev in use = 1)
+malloc(  90): chunk  112 bytes, low bits = 1  (prev in use = 1)
+malloc(1000): chunk 1008 bytes, low bits = 1  (prev in use = 1)
+```
+
+---
+
+### example | **glibc header**
+
+```
+$ ./glibc_chunk
+malloc(   1): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  24): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  25): chunk   48 bytes, low bits = 1  (prev in use = 1)
+malloc(  90): chunk  112 bytes, low bits = 1  (prev in use = 1)
+malloc(1000): chunk 1008 bytes, low bits = 1  (prev in use = 1)
+```
+
+- **header** really sits at <scb>p[-1]</scb>!
+
+<font size="6">[64-bit <sc>Linux</sc>, glibc]</font>
+
+---
+
+### example | **glibc header**
+
+```
+$ ./glibc_chunk
+malloc(   1): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  24): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  25): chunk   48 bytes, low bits = 1  (prev in use = 1)
+malloc(  90): chunk  112 bytes, low bits = 1  (prev in use = 1)
+malloc(1000): chunk 1008 bytes, low bits = 1  (prev in use = 1)
+```
+
+- **header** really sits at <scb>p[-1]</scb>!
+- <scb>malloc(1)</scb> &rarr; <scb>32</scb> bytes [**minimum** chunk size]
+
+<font size="6">[64-bit <sc>Linux</sc>, glibc]</font>
+
+---
+
+### example | **glibc header**
+
+```
+$ ./glibc_chunk
+malloc(   1): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  24): chunk   32 bytes, low bits = 1  (prev in use = 1)
+malloc(  25): chunk   48 bytes, low bits = 1  (prev in use = 1)
+malloc(  90): chunk  112 bytes, low bits = 1  (prev in use = 1)
+malloc(1000): chunk 1008 bytes, low bits = 1  (prev in use = 1)
+```
+
+- **header** really sits at <scb>p[-1]</scb>!
+- <scb>malloc(1)</scb> &rarr; <scb>32</scb> bytes [**minimum** chunk size]
+- sizes &rarr; multiples of <scb>16</scb>
+    - low bits **free** for flags [later!]
+
+<font size="6">[64-bit <sc>Linux</sc>, glibc]</font>
+
+---
+
+now, allocators play some additional **optimization** "tricks"
+
+---
+
+can we **combine** contiguous free regions...
+
+---
+
+can we **combine** contiguous free regions...
+
+...into **one** larger region?
+
+---
+
+### <scb>free()</scb> | **coalescing**
+
+<img src="./img/mem_alloc/co_1.png" height="520">
+
+---
+
+### <scb>free()</scb> | **coalescing**
+
+<img src="./img/mem_alloc/co_2.png" height="500">
+
+---
+
+### <scb>free()</scb> | **coalescing**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_isfree.png" height="460">
+
+</div>
+
+<div>
+
+is neighbour **free**?
+
+- add an <scb>is_free</scb> field
+- header &rarr; <scb>0</scb>
+- free list node &rarr; <scb>1</scb>
+
+</div>
+</div>
+
+---
+
+<scb>is_free</scb> &rarr; ok, but **where** are neighbours?
+
+---
+
+### coalescing | **next block**
+
+<img src="./img/mem_alloc/co_3.png" height="560">
+
+---
+
+### coalescing | **next block**
+
+<img src="./img/mem_alloc/co_4.png" height="560">
+
+---
+
+previous block &rarr; **harder**
+
+- we only know **our own** size
+
+---
+
+### coalescing | **previous block**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_prev.png" height="300">
+
+</div>
+
+<div>
+
+previous block &rarr; **harder**
+
+- we only know **our own** size
+- add <scb>prev_chunk_size</scb> to header
+
+</div>
+</div>
+
+---
+
+### coalescing | **previous block**
+
+<img src="./img/mem_alloc/co_5.png" height="560">
+
+---
+
+### coalescing | **previous block**
+
+<img src="./img/mem_alloc/co_6.png" height="560">
+
+---
+
+### coalescing | **previous block**
+
+<img src="./img/mem_alloc/co_7.png" height="440">
+
+---
+
+### coalescing | **both sides**
+
+<img src="./img/mem_alloc/co_8.png" height="500">
+
+---
+
+<scb>Z</scb> &rarr; must be **removed** from free list!
+
+---
+
+<scb>Z</scb> &rarr; must be **removed** from free list!
+
+| free list | remove <scb>Z</scb> | cost |
+|---|---|---|
+| **sorted** by address [<scb>xv6</scb>] | walk list | <scb>O(n)</scb> |
+
+---
+
+<scb>Z</scb> &rarr; must be **removed** from free list!
+
+| free list | remove <scb>Z</scb> | cost |
+|---|---|---|
+| **sorted** by address [<scb>xv6</scb>] | walk list | <scb>O(n)</scb> |
+| **doubly** linked | <scb>Z->prev->next <br> = Z->next</scb> | <scb>O(1)</scb> <br> but **bigger** node |
+||
+
+---
+
+### coalescing | **both sides**
+
+<img src="./img/mem_alloc/co_8.png" height="500">
+
+<img src="./img/mem_alloc/co_9.png" height="440">
+
+---
+
+coalescing &rarr; not **free** [pun intended]
+
+---
+
+coalescing &rarr; not **free** [pun intended]
+
+| structure | bigger &rarr; | how bad? |
+|---|---|---|
+| **free list** node | **minimum** allocation size | ok &rarr; lives in free memory |
+
+---
+
+coalescing &rarr; not **free** [pun intended]
+
+| structure | bigger &rarr; | how bad? |
+|---|---|---|
+| **free list** node | **minimum** allocation size | ok &rarr; lives in free memory |
+| **header** | waste on **every** <scb>malloc()</scb> | **bad**! |
+||
+
+---
+
+can we **shrink** the header?
+
+---
+
+see [dlmalloc](https://gee.cs.oswego.edu/dl/html/malloc.html)
+
+"_Doug Lea's malloc_" &rarr; basis of glibc
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+    - **low bits** always <scb>0</scb>
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+    - **low bits** always <scb>0</scb>
+    - store **flags** there, not a whole <scb>int</scb>
+
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+    - **low bits** always <scb>0</scb>
+    - store **flags** there, not a whole <scb>int</scb> <br> _e.g.,_ why does <scb>is_free</scb> need to be an <scb>int</scb>?
+
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+    - **low bits** always <scb>0</scb>
+    - store **flags** there, not a whole <scb>int</scb> <br> _e.g.,_ why does <scb>is_free</scb> need to be an <scb>int</scb>? <br> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; can be a **single bit**!
+
+---
+
+### dlmalloc | **smaller header**
+
+1. sizes &rarr; multiples of <scb>8</scb>/<scb>16</scb>
+    - **low bits** always <scb>0</scb>
+    - store **flags** there, not a whole <scb>int</scb>
+2. remove <scb>prev_chunk_size</scb> from header
+
+---
+
+previous block **in use**?
+
+- we don't **need** its size &rarr; never coalesce with it!
+
+---
+
+previous block **free**?
+
+- its size &rarr; in a **footer** at its **end** <br> just **before** our header!
+
+---
+
+previous block **free**?
+
+- its size &rarr; in a **footer** at its **end** <br> just **before** our header!
+- footer lives in **free** memory &rarr; costs **nothing**!
+
+---
+
+### coalescing | **optimizations**
+
+<img src="./img/mem_alloc/footer.png" height="420">
+
+---
+
+### coalescing | **optimizations**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_dl.png" height="460">
+
+</div>
+
+<div>
+
+| field | where | cost |
+|---|---|---|
+| size + <scb>PREV_INUSE</scb> bit | header | **one** word |
+
+</div>
+</div>
+
+---
+
+### coalescing | **optimizations**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/card_dl.png" height="460">
+
+</div>
+
+<div>
+
+| field | where | cost |
+|---|---|---|
+| size + <scb>PREV_INUSE</scb> bit | header | **one** word |
+| size [footer] | end of **free** chunk | **zero** |
+||
+
+</div>
+</div>
+
+---
+
+recall glibc output: <scb>low bits = 1</scb>
+
+---
+
+recall glibc output: <scb>low bits = 1</scb>
+
+- **that** is <scb>PREV_INUSE</scb>!
+
+---
+
+recall glibc output: <scb>low bits = 1</scb>
+
+- **that** is <scb>PREV_INUSE</scb>!
+- "_am **I** free?_" &rarr; **next** chunk's <scb>PREV_INUSE</scb> bit
+
+Note:
+- The ODP's sketch keeps an is_free bit and a prev_isfree bit in each header. In real dlmalloc/glibc a chunk does not store its own in-use bit: it is the PREV_INUSE bit (bit 0) of the following chunk; bit 1 is IS_MMAPPED and bit 2 NON_MAIN_ARENA (glibc). The lecture also first says "most significant bits" for the flags; it is the low bits (sizes are multiples of 8/16).
+
+
+---
+
+recall glibc output: <scb>low bits = 1</scb>
+
+- **that** is <scb>PREV_INUSE</scb>!
+- "_am **I** free?_" &rarr; **next** chunk's <scb>PREV_INUSE</scb> bit
+
+**no need** to store if **I** am free!
+
+---
+
+given a free list...
+
+---
+
+given a free list...
+
+...**which** region should <scb>malloc()</scb> use?
+
+---
+
+### allocation | **algorithms**
+
+<img src="./img/mem_alloc/fit_q.png" height="460">
+
+---
+
+### allocation | **first fit**
+
+<img src="./img/mem_alloc/fit_first.png" height="460">
+
+---
+
+### allocation | **best fit**
+
+<img src="./img/mem_alloc/fit_best.png" height="460">
+
+---
+
+### allocation | **worst fit**
+
+<img src="./img/mem_alloc/fit_worst.png" height="460">
+
+---
+
+### allocation | **algorithms**
+
+| policy | picks | leaves |
+|---|---|---|
+| **first fit** | **first** region big enough | anything |
+
+---
+
+### allocation | **algorithms**
+
+| policy | picks | leaves |
+|---|---|---|
+| **first fit** | **first** region big enough | anything |
+| **best fit** | **smallest** region that fits | **smallest** leftover |
+
+---
+
+### allocation | **algorithms**
+
+| policy | picks | leaves |
+|---|---|---|
+| **first fit** | **first** region big enough | anything |
+| **best fit** | **smallest** region that fits | **smallest** leftover |
+| **worst fit** | **largest** region | **largest** leftover |
+||
+
+---
+
+tradeoffs? with **what** metrics?
+
+---
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | |
+
+---
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | |
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list | |
+
+---
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | |
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list | |
+| **worst fit** | <scb>O(n)</scb> <br> walks **whole** list | |
+||
+
+---
+
+which one **wastes** the least memory?
+
+---
+
+intuition:
+
+- best fit &rarr; leaves **tiny** regions, useless?
+
+---
+
+intuition:
+
+- best fit &rarr; leaves **tiny** regions, useless?
+- worst fit &rarr; leftovers stay **usable**?
+
+---
+
+let's **simulate**! [<scb>fit_sim.c</scb>]
+
+---
+
+### example | **first vs best vs worst fit** | <scb>fit_sim.c</scb>
+
+```C [1-2|19|20|21|23|53-56]
+/* first fit vs best fit vs worst fit on the same random malloc/free trace.
+ * heap grows (like sbrk) only when no free region fits; report heap size vs live bytes. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAXH 100000
+#define OPS  200000
+#define LIVE 2000
+typedef struct { long start, size; } region;
+static region h[MAXH];
+static int nh;
+static long top;                                   // end of heap
+
+static long alloc(long n, int policy) {
+    int pick = -1;
+    for (int i = 0; i < nh; i++) {
+        if (h[i].size < n) continue;
+        if (pick < 0) { pick = i; if (policy == 0) break; continue; }        // first fit
+        if (policy == 1 && h[i].size < h[pick].size) pick = i;               // best fit
+        if (policy == 2 && h[i].size > h[pick].size) pick = i;               // worst fit
+    }
+    if (pick < 0) { long a = top; top += n; return a; }                      // grow heap
+    long a = h[pick].start;
+    h[pick].start += n; h[pick].size -= n;
+    if (h[pick].size == 0) { memmove(&h[pick], &h[pick + 1], (nh - pick - 1) * sizeof(region)); nh--; }
+    return a;
+}
+
+static void release(long a, long n) {              // address-sorted, coalescing
+    int i = 0;
+    while (i < nh && h[i].start < a) i++;
+    memmove(&h[i + 1], &h[i], (nh - i) * sizeof(region)); nh++;
+    h[i] = (region){a, n};
+    if (i + 1 < nh && a + n == h[i + 1].start) {
+        h[i].size += h[i + 1].size;
+        memmove(&h[i + 1], &h[i + 2], (nh - i - 2) * sizeof(region)); nh--;
+    }
+    if (i > 0 && h[i - 1].start + h[i - 1].size == a) {
+        h[i - 1].size += h[i].size;
+        memmove(&h[i], &h[i + 1], (nh - i - 1) * sizeof(region)); nh--;
+    }
+}
+
+int main(void) {
+    const char *name[] = {"first fit", "best fit", "worst fit"};
+    for (int policy = 0; policy < 3; policy++) {
+        static long addr[LIVE], size[LIVE];
+        srand(42); nh = 0; top = 0;
+        long live = 0, maxlive = 0;
+        for (int i = 0; i < LIVE; i++) size[i] = 0;
+        for (int op = 0; op < OPS; op++) {
+            int s = rand() % LIVE;                 // replace a random slot: free old, malloc new
+            if (size[s]) { release(addr[s], size[s]); live -= size[s]; }
+            long n = (rand() % 10 == 0) ? 512 + rand() % 3584 : 16 + 16 * (rand() % 16);
+            addr[s] = alloc(n, policy); size[s] = n; live += n;
+            if (live > maxlive) maxlive = live;
+        }
+        printf("%-10s heap %7ld bytes, max live %7ld -> %5.1f%% wasted, %5d free regions at end\n",
+               name[policy], top, maxlive, 100.0 * (top - maxlive) / top, nh);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **first vs best vs worst fit** | <scb>fit_sim.c</scb>
+
+```C
+/* first fit vs best fit vs worst fit on the same random malloc/free trace.
+ * heap grows (like sbrk) only when no free region fits; report heap size vs live bytes. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAXH 100000
+#define OPS  200000
+#define LIVE 2000
+typedef struct { long start, size; } region;
+static region h[MAXH];
+static int nh;
+static long top;                                   // end of heap
+
+static long alloc(long n, int policy) {
+    int pick = -1;
+    for (int i = 0; i < nh; i++) {
+        if (h[i].size < n) continue;
+        if (pick < 0) { pick = i; if (policy == 0) break; continue; }        // first fit
+        if (policy == 1 && h[i].size < h[pick].size) pick = i;               // best fit
+        if (policy == 2 && h[i].size > h[pick].size) pick = i;               // worst fit
+    }
+    if (pick < 0) { long a = top; top += n; return a; }                      // grow heap
+    long a = h[pick].start;
+    h[pick].start += n; h[pick].size -= n;
+    if (h[pick].size == 0) { memmove(&h[pick], &h[pick + 1], (nh - pick - 1) * sizeof(region)); nh--; }
+    return a;
+}
+
+static void release(long a, long n) {              // address-sorted, coalescing
+    int i = 0;
+    while (i < nh && h[i].start < a) i++;
+    memmove(&h[i + 1], &h[i], (nh - i) * sizeof(region)); nh++;
+    h[i] = (region){a, n};
+    if (i + 1 < nh && a + n == h[i + 1].start) {
+        h[i].size += h[i + 1].size;
+        memmove(&h[i + 1], &h[i + 2], (nh - i - 2) * sizeof(region)); nh--;
+    }
+    if (i > 0 && h[i - 1].start + h[i - 1].size == a) {
+        h[i - 1].size += h[i].size;
+        memmove(&h[i], &h[i + 1], (nh - i - 1) * sizeof(region)); nh--;
+    }
+}
+
+int main(void) {
+    const char *name[] = {"first fit", "best fit", "worst fit"};
+    for (int policy = 0; policy < 3; policy++) {
+        static long addr[LIVE], size[LIVE];
+        srand(42); nh = 0; top = 0;
+        long live = 0, maxlive = 0;
+        for (int i = 0; i < LIVE; i++) size[i] = 0;
+        for (int op = 0; op < OPS; op++) {
+            int s = rand() % LIVE;                 // replace a random slot: free old, malloc new
+            if (size[s]) { release(addr[s], size[s]); live -= size[s]; }
+            long n = (rand() % 10 == 0) ? 512 + rand() % 3584 : 16 + 16 * (rand() % 16);
+            addr[s] = alloc(n, policy); size[s] = n; live += n;
+            if (live > maxlive) maxlive = live;
+        }
+        printf("%-10s heap %7ld bytes, max live %7ld -> %5.1f%% wasted, %5d free regions at end\n",
+               name[policy], top, maxlive, 100.0 * (top - maxlive) / top, nh);
+    }
+    return 0;
+}
+```
+
+---
+
+same random trace for all three:
+
+- <scb>2000</scb> slots &rarr; at most <scb>2000</scb> **live** blocks at a time
+
+---
+
+same random trace for all three:
+
+- <scb>2000</scb> slots &rarr; at most <scb>2000</scb> **live** blocks at a time
+- <scb>200000</scb> steps: 
+  - **free** a random slot's block
+  - **malloc** a new one
+
+---
+
+same random trace for all three:
+
+- <scb>2000</scb> slots &rarr; at most <scb>2000</scb> **live** blocks at a time
+- <scb>200000</scb> steps: 
+  - **free** a random slot's block
+  - **malloc** a new one
+- mostly small [<scb>16</scb>&ndash;<scb>256</scb> B], some big [<scb>0.5</scb>&ndash;<scb>4</scb> KiB]
+
+---
+
+same random trace for all three:
+
+- <scb>2000</scb> slots &rarr; at most <scb>2000</scb> **live** blocks at a time
+- <scb>200000</scb> steps:
+  - **free** a random slot's block
+  - **malloc** a new one
+- mostly small [<scb>16</scb>&ndash;<scb>256</scb> B], some big [<scb>0.5</scb>&ndash;<scb>4</scb> KiB]
+- heap **grows** only when no free region fits
+
+---
+
+### example | **first vs best vs worst fit**
+
+same random trace for all three:
+
+- <scb>2000</scb> slots &rarr; at most <scb>2000</scb> **live** blocks at a time
+- <scb>200000</scb> steps: 
+  - **free** a random slot's block
+  - **malloc** a new one
+- mostly small [<scb>16</scb>&ndash;<scb>256</scb> B], some big [<scb>0.5</scb>&ndash;<scb>4</scb> KiB]
+- heap **grows** only when no free region fits
+- coalescing on <scb>free()</scb>
+
+---
+
+### example | **first vs best vs worst fit**
+
+```
+$ ./fit_sim
+first fit  heap  921541 bytes, max live  819110 ->  11.1% wasted,   581 free regions at end
+best fit   heap  889133 bytes, max live  819110 ->   7.9% wasted,   489 free regions at end
+worst fit  heap 2126779 bytes, max live  819110 ->  61.5% wasted,   994 free regions at end
+```
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+```
+$ ./fit_sim
+first fit  heap  921541 bytes, max live  819110 ->  11.1% wasted,   581 free regions at end
+best fit   heap  889133 bytes, max live  819110 ->   7.9% wasted,   489 free regions at end
+worst fit  heap 2126779 bytes, max live  819110 ->  61.5% wasted,   994 free regions at end
+```
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<img src="./img/mem_alloc/fit_chart.png" height="560">
+
+<font size="6">[same <scb>./fit_sim</scb> run]</font>
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/fit_chart.png" height="350">
+
+</div>
+
+<div>
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** ||
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list | |
+| **worst fit** | <scb>O(n)</scb> <br> walks **whole** list ||
+||
+</div>
+</div>
+
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/fit_chart.png" height="350">
+
+</div>
+
+<div>
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list ||
+| **worst fit** | <scb>O(n)</scb> <br> walks **whole** list ||
+||
+</div>
+</div>
+
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/fit_chart.png" height="350">
+
+</div>
+
+<div>
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list | **<span style="background-color: green; color: white;">&nbsp; best &nbsp;</span>** |
+| **worst fit** | <scb>O(n)</scb> <br> walks **whole** list ||
+||
+</div>
+</div>
+
+
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/fit_chart.png" height="350">
+
+</div>
+
+<div>
+
+| policy | time | memory efficiency? |
+|---|---|---|
+| **first fit** | <scb>O(n)</scb> <br> **stops early** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **best fit** | <scb>O(n)</scb> <br> walks **whole** list | **<span style="background-color: green; color: white;">&nbsp; best &nbsp;</span>** |
+| **worst fit** | <scb>O(n)</scb> <br> walks **whole** list | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+||
+</div>
+</div>
+
+---
+
+### example | **first vs best vs worst fit** | **results**
+
+<img src="./img/mem_alloc/fit_chart.png" height="560">
+
+worst fit &rarr; **2.4x** the heap of best fit!
+
+<font size="6">[same <scb>./fit_sim</scb> run]</font>
+
+---
+
+worst fit &rarr; **breaks up** big regions
+
+- next **big** request &rarr; nothing fits
+
+---
+
+worst fit &rarr; **breaks up** big regions
+
+- next **big** request &rarr; nothing fits
+- heap **grows**
+
+---
+
+real program traces &rarr; **same** story
+
+- best fit &rarr; **very** little fragmentation
+
+---
+
+real program traces &rarr; **same** story
+
+- best fit &rarr; **very** little fragmentation
+- address-ordered first fit &rarr; **very** little fragmentation
+
+---
+
+see [Johnstone & Wilson, ISMM '98](https://dl.acm.org/doi/10.1145/301589.286864)
+
+"_The Memory Fragmentation Problem: Solved?_"
+
+Note:
+- Correction to the lecture: it claims simulations show best fit does poorly over time and that worst fit may give better utilization. Studies on real traces (Wilson et al. 1995 survey; Johnstone & Wilson 1998, "The Memory Fragmentation Problem: Solved?") found best fit and address-ordered first fit have very low fragmentation, and worst fit is poor. fit_sim.c reproduces this on a synthetic trace.
+
+---
+
+what does <scb>xv6</scb> do?
+
+---
+
+let's look at <scb>xv6</scb> | <scb>malloc()</scb> [<scb>umalloc.c</scb>]
+
+---
+
+### <scb>xv6</scb> | <scb>umalloc.c</scb>
+
+a **user-level library** [K&R <sc>C</sc>, section 8.7]
+
+```C
+typedef long Align;
+
+union header {
+  struct {
+    union header *ptr;
+    uint size;
+  } s;
+  Align x;
+};
+
+typedef union header Header;
+
+static Header base;
+static Header *freep;
+```
+
+---
+
+### <scb>xv6</scb> | <scb>umalloc.c</scb>
+
+a **user-level library** [K&R <sc>C</sc>, section 8.7]
+
+```C [5|6|8|11|13-14]
+typedef long Align;
+
+union header {
+  struct {
+    union header *ptr;
+    uint size;
+  } s;
+  Align x;
+};
+
+typedef union header Header;
+
+static Header base;
+static Header *freep;
+```
+
+---
+
+### <scb>xv6</scb> | <scb>umalloc.c</scb>
+
+a **user-level library** [K&R <sc>C</sc>, section 8.7]
+
+```C
+typedef long Align;
+
+union header {
+  struct {
+    union header *ptr;
+    uint size;
+  } s;
+  Align x;
+};
+
+typedef union header Header;
+
+static Header base;
+static Header *freep;
+```
+
+---
+
+### <scb>xv6</scb> | <scb>umalloc.c</scb>
+
+| field | used as |
+|---|---|
+| <scb>ptr</scb> | **next** region [free list, circular] |
+| <scb>size</scb> | size in **units** of <scb>sizeof(Header)</scb> |
+| <scb>freep</scb> | where the **last** search stopped |
+
+<br>
+
+**same** struct &rarr; header **and** free list node!
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+```C
+void*
+malloc(uint nbytes)
+{
+  Header *p, *prevp;
+  uint nunits;
+
+  nunits = (nbytes + sizeof(Header) - 1)/sizeof(Header) + 1;
+  if((prevp = freep) == 0){
+    base.s.ptr = freep = prevp = &base;
+    base.s.size = 0;
+  }
+  for(p = prevp->s.ptr; ; prevp = p, p = p->s.ptr){
+    if(p->s.size >= nunits){
+      if(p->s.size == nunits)
+        prevp->s.ptr = p->s.ptr;
+      else {
+        p->s.size -= nunits;
+        p += p->s.size;
+        p->s.size = nunits;
+      }
+      freep = prevp;
+      return (void*)(p + 1);
+    }
+    if(p == freep)
+      if((p = morecore(nunits)) == 0)
+        return 0;
+  }
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+```C [7|12-13|14-15|16-20|21-22|24-26]
+void*
+malloc(uint nbytes)
+{
+  Header *p, *prevp;
+  uint nunits;
+
+  nunits = (nbytes + sizeof(Header) - 1)/sizeof(Header) + 1;
+  if((prevp = freep) == 0){
+    base.s.ptr = freep = prevp = &base;
+    base.s.size = 0;
+  }
+  for(p = prevp->s.ptr; ; prevp = p, p = p->s.ptr){
+    if(p->s.size >= nunits){
+      if(p->s.size == nunits)
+        prevp->s.ptr = p->s.ptr;
+      else {
+        p->s.size -= nunits;
+        p += p->s.size;
+        p->s.size = nunits;
+      }
+      freep = prevp;
+      return (void*)(p + 1);
+    }
+    if(p == freep)
+      if((p = morecore(nunits)) == 0)
+        return 0;
+  }
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+```C
+void*
+malloc(uint nbytes)
+{
+  Header *p, *prevp;
+  uint nunits;
+
+  nunits = (nbytes + sizeof(Header) - 1)/sizeof(Header) + 1;
+  if((prevp = freep) == 0){
+    base.s.ptr = freep = prevp = &base;
+    base.s.size = 0;
+  }
+  for(p = prevp->s.ptr; ; prevp = p, p = p->s.ptr){
+    if(p->s.size >= nunits){
+      if(p->s.size == nunits)
+        prevp->s.ptr = p->s.ptr;
+      else {
+        p->s.size -= nunits;
+        p += p->s.size;
+        p->s.size = nunits;
+      }
+      freep = prevp;
+      return (void*)(p + 1);
+    }
+    if(p == freep)
+      if((p = morecore(nunits)) == 0)
+        return 0;
+  }
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+3. stop at **first** region big enough
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+3. stop at **first** region big enough
+4. exact fit &rarr; **unlink** region
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+3. stop at **first** region big enough
+4. exact fit &rarr; **unlink** region
+5. bigger &rarr; carve from its **end**
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+3. stop at **first** region big enough
+4. exact fit &rarr; **unlink** region
+5. bigger &rarr; carve from its **end**
+6. <scb>return p + 1</scb> &rarr; memory **after** header
+
+---
+
+### <scb>xv6</scb> | <scb>malloc()</scb>
+
+1. size in units &rarr; **+1** for header
+2. walk circular list from <scb>freep</scb>
+3. stop at **first** region big enough
+4. exact fit &rarr; **unlink** region
+5. bigger &rarr; carve from its **end**
+6. <scb>return p + 1</scb> &rarr; memory **after** header
+7. back where we started? &rarr; <scb>morecore()</scb> [<scb>sbrk()</scb> &ge; <scb>4096</scb> units = <scb>32 KiB</scb>]
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+```C
+void
+free(void *ap)
+{
+  Header *bp, *p;
+
+  bp = (Header*)ap - 1;
+  for(p = freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr)
+    if(p >= p->s.ptr && (bp > p || bp < p->s.ptr))
+      break;
+  if(bp + bp->s.size == p->s.ptr){
+    bp->s.size += p->s.ptr->s.size;
+    bp->s.ptr = p->s.ptr->s.ptr;
+  } else
+    bp->s.ptr = p->s.ptr;
+  if(p + p->s.size == bp){
+    p->s.size += bp->s.size;
+    p->s.ptr = bp->s.ptr;
+  } else
+    p->s.ptr = bp;
+  freep = p;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+```C [6|7-9|10-14|15-19|20]
+void
+free(void *ap)
+{
+  Header *bp, *p;
+
+  bp = (Header*)ap - 1;
+  for(p = freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr)
+    if(p >= p->s.ptr && (bp > p || bp < p->s.ptr))
+      break;
+  if(bp + bp->s.size == p->s.ptr){
+    bp->s.size += p->s.ptr->s.size;
+    bp->s.ptr = p->s.ptr->s.ptr;
+  } else
+    bp->s.ptr = p->s.ptr;
+  if(p + p->s.size == bp){
+    p->s.size += bp->s.size;
+    p->s.ptr = bp->s.ptr;
+  } else
+    p->s.ptr = bp;
+  freep = p;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+```C
+void
+free(void *ap)
+{
+  Header *bp, *p;
+
+  bp = (Header*)ap - 1;
+  for(p = freep; !(bp > p && bp < p->s.ptr); p = p->s.ptr)
+    if(p >= p->s.ptr && (bp > p || bp < p->s.ptr))
+      break;
+  if(bp + bp->s.size == p->s.ptr){
+    bp->s.size += p->s.ptr->s.size;
+    bp->s.ptr = p->s.ptr->s.ptr;
+  } else
+    bp->s.ptr = p->s.ptr;
+  if(p + p->s.size == bp){
+    p->s.size += bp->s.size;
+    p->s.ptr = bp->s.ptr;
+  } else
+    p->s.ptr = bp;
+  freep = p;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+1. header **before** memory &rarr; <scb>ap - 1</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+1. header **before** memory &rarr; <scb>ap - 1</scb>
+2. find **neighbours** in address-sorted list
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+1. header **before** memory &rarr; <scb>ap - 1</scb>
+2. find **neighbours** in address-sorted list
+3. touches **next** region? &rarr; merge
+
+---
+
+### <scb>xv6</scb> | <scb>free()</scb>
+
+1. header **before** memory &rarr; <scb>ap - 1</scb>
+2. find **neighbours** in address-sorted list
+3. touches **next** region? &rarr; merge
+4. touches **previous** region? &rarr; merge
+
+---
+
+sorted list &rarr; neighbours found **without** <scb>is_free</scb>/<scb>prev_size</scb>!
+
+---
+
+sorted list &rarr; neighbours found **without** <scb>is_free</scb>/<scb>prev_size</scb>!
+
+...but <scb>O(n)</scb>
+
+---
+
+### <scb>xv6</scb> | **summary**
+
+| question | <scb>xv6</scb> answer |
+|---|---|
+| where? | user library [<scb>umalloc.c</scb>] |
+
+---
+
+### <scb>xv6</scb> | **summary**
+
+| question | <scb>xv6</scb> answer |
+|---|---|
+| where? | user library [<scb>umalloc.c</scb>] |
+| policy? | **first fit**, starting where last search ended <br> [_a.k.a._ **next fit**] |
+
+---
+
+### <scb>xv6</scb> | **summary**
+
+| question | <scb>xv6</scb> answer |
+|---|---|
+| where? | user library [<scb>umalloc.c</scb>] |
+| policy? | **first fit**, starting where last search ended <br> [_a.k.a._ **next fit**] |
+| free list order? | **sorted** by address, circular |
+
+---
+
+### <scb>xv6</scb> | **summary**
+
+| question | <scb>xv6</scb> answer |
+|---|---|
+| where? | user library [<scb>umalloc.c</scb>] |
+| policy? | **first fit**, starting where last search ended <br> [_a.k.a._ **next fit**] |
+| free list order? | **sorted** by address, circular |
+| coalescing? | **yes** &rarr; both neighbours, in <scb>free()</scb> |
+||
+
+---
+
+_exercise_ &rarr; change <scb>xv6</scb> to **best fit**
+
+which loop?
+
+---
+
+we can build our **own**! [<scb>freelist_alloc.c</scb>]
+
+---
+
+### example | **a tiny allocator**
+
+- header &rarr; size, **before** each block
+
+---
+
+### example | **a tiny allocator**
+
+- header &rarr; size, **before** each block
+- free list &rarr; **inside** regions, sorted by address
+
+---
+
+### example | **a tiny allocator**
+
+- header &rarr; size, **before** each block
+- free list &rarr; **inside** regions, sorted by address
+- first fit, **split**, **coalesce**
+
+---
+
+see <scb>freelist_alloc.c</scb>
+
+[~80 lines of <sc>C</sc>]
+
+---
+
+### example | **a tiny allocator**
+
+```C
+static void *my_malloc(size_t n) {
+    size_t need = (n + sizeof(struct header) + 15) & ~(size_t)15;   // header + round up to 16
+    if (need < sizeof(struct free_list)) need = sizeof(struct free_list);
+    for (struct free_list **pp = &head; *pp; pp = &(*pp)->next) {   // first fit
+        struct free_list *f = *pp;
+        if (f->size < need) continue;
+        if (f->size - need >= sizeof(struct free_list)) {           // split: keep the rest as a free region
+            struct free_list *rest = (struct free_list *)((char *)f + need);
+            rest->size = f->size - need;
+            rest->next = f->next;
+            *pp = rest;
+        } else {                                                    // use whole region
+            need = f->size;
+            *pp = f->next;
+        }
+        struct header *h = (struct header *)f;
+        h->size = need;
+        return &h[1];                                               // memory *after* header
+    }
+    return NULL;
+}
+```
+
+---
+
+### example | **a tiny allocator**
+
+```C [2|3|4-6|7-11|12-14|16-18|20]
+static void *my_malloc(size_t n) {
+    size_t need = (n + sizeof(struct header) + 15) & ~(size_t)15;   // header + round up to 16
+    if (need < sizeof(struct free_list)) need = sizeof(struct free_list);
+    for (struct free_list **pp = &head; *pp; pp = &(*pp)->next) {   // first fit
+        struct free_list *f = *pp;
+        if (f->size < need) continue;
+        if (f->size - need >= sizeof(struct free_list)) {           // split: keep the rest as a free region
+            struct free_list *rest = (struct free_list *)((char *)f + need);
+            rest->size = f->size - need;
+            rest->next = f->next;
+            *pp = rest;
+        } else {                                                    // use whole region
+            need = f->size;
+            *pp = f->next;
+        }
+        struct header *h = (struct header *)f;
+        h->size = need;
+        return &h[1];                                               // memory *after* header
+    }
+    return NULL;
+}
+```
+
+---
+
+### example | **a tiny allocator**
+
+```C
+static void *my_malloc(size_t n) {
+    size_t need = (n + sizeof(struct header) + 15) & ~(size_t)15;   // header + round up to 16
+    if (need < sizeof(struct free_list)) need = sizeof(struct free_list);
+    for (struct free_list **pp = &head; *pp; pp = &(*pp)->next) {   // first fit
+        struct free_list *f = *pp;
+        if (f->size < need) continue;
+        if (f->size - need >= sizeof(struct free_list)) {           // split: keep the rest as a free region
+            struct free_list *rest = (struct free_list *)((char *)f + need);
+            rest->size = f->size - need;
+            rest->next = f->next;
+            *pp = rest;
+        } else {                                                    // use whole region
+            need = f->size;
+            *pp = f->next;
+        }
+        struct header *h = (struct header *)f;
+        h->size = need;
+        return &h[1];                                               // memory *after* header
+    }
+    return NULL;
+}
+```
+
+---
+
+### example | **a tiny allocator**
+
+```
+$ ./freelist_alloc
+sbrk(4096)             free regions: [   0..4096)
+a = malloc(100)        free regions: [ 112..4096)
+b, c, d = malloc(..)   free regions: [1152..4096)
+free(a), free(c)       free regions: [   0.. 112) [ 624.. 832) [1152..4096)
+e = malloc(64)         free regions: [  80.. 112) [ 624.. 832) [1152..4096)
+free(b) -> coalesce!   free regions: [  80.. 832) [1152..4096)
+```
+
+---
+
+### example | **a tiny allocator**
+
+```
+$ ./freelist_alloc
+sbrk(4096)             free regions: [   0..4096)
+a = malloc(100)        free regions: [ 112..4096)
+b, c, d = malloc(..)   free regions: [1152..4096)
+free(a), free(c)       free regions: [   0.. 112) [ 624.. 832) [1152..4096)
+e = malloc(64)         free regions: [  80.. 112) [ 624.. 832) [1152..4096)
+free(b) -> coalesce!   free regions: [  80.. 832) [1152..4096)
+```
+
+- **same** heap as our figures!
+
+---
+
+### example | **a tiny allocator**
+
+```
+$ ./freelist_alloc
+sbrk(4096)             free regions: [   0..4096)
+a = malloc(100)        free regions: [ 112..4096)
+b, c, d = malloc(..)   free regions: [1152..4096)
+free(a), free(c)       free regions: [   0.. 112) [ 624.. 832) [1152..4096)
+e = malloc(64)         free regions: [  80.. 112) [ 624.. 832) [1152..4096)
+free(b) -> coalesce!   free regions: [  80.. 832) [1152..4096)
+```
+
+- **same** heap as our figures!
+- <scb>malloc(100)</scb> &rarr; <scb>112</scb> bytes [header + rounding]
+
+---
+
+### example | **a tiny allocator**
+
+```
+$ ./freelist_alloc
+sbrk(4096)             free regions: [   0..4096)
+a = malloc(100)        free regions: [ 112..4096)
+b, c, d = malloc(..)   free regions: [1152..4096)
+free(a), free(c)       free regions: [   0.. 112) [ 624.. 832) [1152..4096)
+e = malloc(64)         free regions: [  80.. 112) [ 624.. 832) [1152..4096)
+free(b) -> coalesce!   free regions: [  80.. 832) [1152..4096)
+```
+
+- **same** heap as our figures!
+- <scb>malloc(100)</scb> &rarr; <scb>112</scb> bytes [header + rounding]
+- <scb>free(b)</scb> &rarr; **three** regions become **one**
+
+---
+
+can we make free lists more **intelligent**?
+
+---
+
+first/best/worst fit &rarr; all <scb>O(n)</scb>
+
+---
+
+first/best/worst fit &rarr; all <scb>O(n)</scb>
+
+can we get <scb>O(1)</scb>?
+
+---
+
+recall <scb>O(1)</scb> scheduler &rarr; **fixed** number of buckets
+
+---
+
+recall <scb>O(1)</scb> scheduler &rarr; **fixed** number of buckets
+
+same idea &rarr; **one** free list **per size class**!
+
+---
+
+### power-of-two | **allocator**
+
+<img src="./img/mem_alloc/pow2_1.png" height="600">
+
+---
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+
+<div>
+
+<img src="./img/mem_alloc/pow2_1.png" height="500">
+
+</div>
+
+<div>
+<scb>malloc(n)</scb>:
+
+1. round <scb>n</scb> **up** to power of two
+</div>
+</div>
+
+---
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+
+<div>
+
+<img src="./img/mem_alloc/pow2_1.png" height="500">
+
+</div>
+
+<div>
+<scb>malloc(n)</scb>:
+
+1. round <scb>n</scb> **up** to power of two
+2. pop **head** of that list
+
+</div>
+</div>
+
+---
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+
+<div>
+
+<img src="./img/mem_alloc/pow2_1.png" height="500">
+
+</div>
+
+<div>
+<scb>malloc(n)</scb>:
+
+1. round <scb>n</scb> **up** to power of two
+2. pop **head** of that list
+
+<br>
+
+both &rarr; <scb>O(1)</scb>, **few** instructions!
+
+</div>
+</div>
+
+---
+
+size classes &rarr; <scb>malloc()</scb> in **constant** time!
+
+---
+
+### power-of-two | **which bin?**
+
+```C
+static unsigned bin_size(unsigned n) {          // smallest power of two >= n (min 16)
+    if (n <= 16) return 16;
+    return 1u << (32 - __builtin_clz(n - 1));   // count leading zeros: no loop!
+}
+```
+
+---
+
+### power-of-two | **which bin?**
+
+```C [2|3]
+static unsigned bin_size(unsigned n) {          // smallest power of two >= n (min 16)
+    if (n <= 16) return 16;
+    return 1u << (32 - __builtin_clz(n - 1));   // count leading zeros: no loop!
+}
+```
+
+- <scb>__builtin_clz</scb> &rarr; **one** instruction [x86 <scb>lzcnt</scb>/<scb>bsr</scb>]
+
+$$bin(n) = 2^{\lceil \log_2 n \rceil}$$
+
+---
+
+what's the **catch**?
+
+---
+
+### power-of-two | **cons**
+
+```
+$ ./pow2_bins
+malloc( 10) ->  16-byte bin, wasted   6 (37%)
+malloc( 17) ->  32-byte bin, wasted  15 (46%)
+malloc( 50) ->  64-byte bin, wasted  14 (21%)
+malloc( 64) ->  64-byte bin, wasted   0 ( 0%)
+malloc( 65) -> 128-byte bin, wasted  63 (49%)
+malloc( 90) -> 128-byte bin, wasted  38 (29%)
+malloc(129) -> 256-byte bin, wasted 127 (49%)
+```
+
+---
+
+### power-of-two | **cons**
+
+| case | wasted |
+|---|---|
+| **best** [<scb>n</scb> is a power of two] | <scb>0%</scb> |
+
+---
+
+### power-of-two | **cons**
+
+| case | wasted |
+|---|---|
+| **best** [<scb>n</scb> is a power of two] | <scb>0%</scb> |
+| **worst** [<scb>n = 2^k + 1</scb>] | **~50%** |
+
+---
+
+### power-of-two | **cons**
+
+| case | wasted |
+|---|---|
+| **best** [<scb>n</scb> is a power of two] | <scb>0%</scb> |
+| **worst** [<scb>n = 2^k + 1</scb>] | **~50%** |
+| **average** [uniform sizes] | **~25%** |
+||
+
+---
+
+**fast**, but wastes **memory**!
+
+---
+
+so, where does memory get **wasted**?
+
+---
+
+wasted memory &rarr; **<span style="background-color: darkred; color: white;">&nbsp; fragmentation &nbsp;</span>**
+
+---
+
+### two kinds of **fragmentation**
+
+1. external 
+2. internal
+
+---
+
+### fragmentation | **external**
+
+free regions left **between** allocations
+
+<img src="./img/mem_alloc/frag_ext.png" height="480">
+
+---
+
+free regions left **between** allocations
+
+- caused by **pattern** of <scb>malloc()</scb>/<scb>free()</scb>s
+
+---
+
+free regions left **between** allocations
+
+- caused by **pattern** of <scb>malloc()</scb>/<scb>free()</scb>s
+- and **policy** choices [_e.g._ worst fit]
+
+---
+
+### fragmentation | **internal**
+
+**requested** size vs **allocated** size
+
+<img src="./img/mem_alloc/frag_int.png" height="420">
+
+---
+
+**requested** size vs **allocated** size
+
+- per **allocation**
+
+---
+
+**requested** size vs **allocated** size
+
+- per **allocation**
+- headers, rounding, minimum sizes
+    - _e.g._ glibc: <scb>malloc(1)</scb> &rarr; <scb>32</scb> bytes
+
+---
+
+### fragmentation | **internal**
+
+<img src="./img/mem_alloc/pow2_2.png" height="600">
+
+---
+
+### fragmentation | **which allocator?**
+
+| allocator | external | internal |
+|---|---|---|
+| **best/first fit** | regions between blocks | **small** <br> [header only] |
+
+---
+
+### fragmentation | **which allocator?**
+
+| allocator | external | internal |
+|---|---|---|
+| **best/first fit** | regions between blocks | **small** <br> [header only] |
+| **power-of-two** | blocks never merged? | **large** <br> [up to ~50%] |
+||
+
+---
+
+more bins &rarr; less internal fragmentation
+
+
+---
+
+- add a bin **between** powers of two
+    - <scb>16</scb>, <scb>24</scb>, <scb>32</scb>, <scb>48</scb>, <scb>64</scb>, ...
+
+---
+
+- add a bin **between** powers of two
+    - <scb>16</scb>, <scb>24</scb>, <scb>32</scb>, <scb>48</scb>, <scb>64</scb>, ...
+- average waste &rarr; **~15%** [worst ~33%]
+
+---
+
+- add a bin **between** powers of two
+    - <scb>16</scb>, <scb>24</scb>, <scb>32</scb>, <scb>48</scb>, <scb>64</scb>, ...
+- average waste &rarr; **~15%** [worst ~33%]
+
+<br>
+<br>
+
+real <scb>malloc()</scb>s &rarr; many size classes
+
+Note:
+- The youtube footnote says pow-2 + an in-between freelist gives 12.5% average internal fragmentation. Computing it for uniformly distributed request sizes 17..65536 with bins at 2^k and 1.5*2^k gives about 14.3-14.6% average and 33% worst case (25% / 50% for pure power of two). The lecture's statement that "modern mallocs are ok with ~12.5%" is a rule of thumb, not a measured number.
+
+---
+
+feels like we want...
+
+---
+
+two **contiguous** free <scb>N</scb>-byte blocks...
+
+---
+
+two **contiguous** free <scb>N</scb>-byte blocks...
+
+...combine into **one** <scb>2N</scb>-byte block!
+
+---
+
+two **contiguous** free <scb>N</scb>-byte blocks...
+
+...combine into **one** <scb>2N</scb>-byte block!
+
+<br>
+
+<center><div class="center" data-id="box" style="height: 75px; width: 710px; background: orange;">
+ <b>coalescing</b>...next topic!
+</div></center>
+
+---
+
+
+so, what have we **learned**?
+
+
+---
+
+| topic | details | effect |
+| --- | --- | --- |
+| <scb>malloc()</scb>/<scb>free()</scb> | **library** over <scb>sbrk()</scb>/<scb>mmap()</scb> | few system calls |
+
+---
+
+| topic | details | effect |
+| --- | --- | --- |
+| <scb>malloc()</scb>/<scb>free()</scb> | **library** over <scb>sbrk()</scb>/<scb>mmap()</scb> | few system calls |
+| **free list** + **header** | stored **in** memory itself | find regions <br> size on <scb>free()</scb> |
+
+---
+
+| topic | details | effect |
+| --- | --- | --- |
+| <scb>malloc()</scb>/<scb>free()</scb> | **library** over <scb>sbrk()</scb>/<scb>mmap()</scb> | few system calls |
+| **free list** + **header** | stored **in** memory itself | find regions <br> size on <scb>free()</scb> |
+| **coalescing** | merge neighbouring regions | less external fragmentation |
+
+---
+
+| topic | details | effect |
+| --- | --- | --- |
+| <scb>malloc()</scb>/<scb>free()</scb> | **library** over <scb>sbrk()</scb>/<scb>mmap()</scb> | few system calls |
+| **free list** + **header** | stored **in** memory itself | find regions <br> size on <scb>free()</scb> |
+| **coalescing** | merge neighbouring regions | less external fragmentation |
+| **first/best/worst fit** | <scb>O(n)</scb> | best/first fit &rarr; **low** waste |
+
+---
+
+| topic | details | effect |
+| --- | --- | --- |
+| <scb>malloc()</scb>/<scb>free()</scb> | **library** over <scb>sbrk()</scb>/<scb>mmap()</scb> | few system calls |
+| **free list** + **header** | stored **in** memory itself | find regions <br> size on <scb>free()</scb> |
+| **coalescing** | merge neighbouring regions | less external fragmentation |
+| **first/best/worst fit** | <scb>O(n)</scb> | best/first fit &rarr; **low** waste |
+| **power-of-two** | <scb>O(1)</scb>, very fast | **large** internal fragmentation |
+||
+
+---
+
+everything &rarr; a **tradeoff**! 
+
+---
+
+everything &rarr; a **tradeoff**! 
+
+memory **utilization** vs **efficiency**
+
+---
+
+**next topic** &rarr; **buddy** and **slab** allocators
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>
