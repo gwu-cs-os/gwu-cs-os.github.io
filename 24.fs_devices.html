@@ -1,0 +1,1968 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **file systems**
+### implementation for **physical devices**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| topic | what | for whom |
+|---|---|---|
+| **abstractions** | files, directories, inodes | organizing **persistent** storage |
+
+---
+
+| topic | what | for whom |
+|---|---|---|
+| **abstractions** | files, directories, inodes | organizing **persistent** storage |
+| **interfaces** | <scb>open()</scb>/<scb>read()</scb>/<scb>write()</scb>, VFS | **programming** the storage |
+
+---
+
+| topic | what | for whom |
+|---|---|---|
+| **abstractions** | files, directories, inodes | organizing **persistent** storage |
+| **interfaces** | <scb>open()</scb>/<scb>read()</scb>/<scb>write()</scb>, VFS | **programming** the storage |
+| **indexing** | inodes, direct/indirect blocks | **finding** a file's blocks |
+||
+
+---
+
+how do we make these **efficient**?
+
+---
+
+how do we make these **efficient**?
+
+...on **real** devices:
+
+- **magnetic** disks
+
+---
+
+how do we make these **efficient**?
+
+...on **real** devices:
+
+- **magnetic** disks
+- **solid state** [flash] drives
+
+---
+
+today &rarr; optimize for **device physics**!
+
+---
+
+### two kinds of **devices**
+
+1. rotating **magnetic** medium [disk]
+2. **solid state** device [SSD, flash]
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### two kinds of **devices**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/fs_devices/hdd.jpg" height="260">
+
+<img src="./img/fs_devices/ssd.jpg" height="260">
+
+</div>
+
+<div>
+
+| device | good | bad |
+|---|---|---|
+| **disk** |  |  |
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### two kinds of **devices**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/fs_devices/hdd.jpg" height="260">
+
+<img src="./img/fs_devices/ssd.jpg" height="260">
+
+</div>
+
+<div>
+
+| device | good | bad |
+|---|---|---|
+| **disk** | **<span style="background-color: green; color: white;">&nbsp; rotation &nbsp;</span>** <br> [sequential] | **<span style="background-color: darkred; color: white;">&nbsp; seek &nbsp;</span>** <br> [random] |
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### two kinds of **devices**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/fs_devices/hdd.jpg" height="260">
+
+<img src="./img/fs_devices/ssd.jpg" height="260">
+
+</div>
+
+<div>
+
+| device | good | bad |
+|---|---|---|
+| **disk** | **<span style="background-color: green; color: white;">&nbsp; rotation &nbsp;</span>** <br> [sequential] | **<span style="background-color: darkred; color: white;">&nbsp; seek &nbsp;</span>** <br> [random] |
+| **SSD** |  |  |
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+### two kinds of **devices**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/fs_devices/hdd.jpg" height="260">
+
+<img src="./img/fs_devices/ssd.jpg" height="260">
+
+</div>
+
+<div>
+
+| device | good | bad |
+|---|---|---|
+| **disk** | **<span style="background-color: green; color: white;">&nbsp; rotation &nbsp;</span>** <br> [sequential] | **<span style="background-color: darkred; color: white;">&nbsp; seek &nbsp;</span>** <br> [random] |
+| **SSD** | **<span style="background-color: green; color: white;">&nbsp; random &nbsp;</span>** <br> reads | **<span style="background-color: darkred; color: white;">&nbsp; erase &nbsp;</span>** <br> blocks, wear |
+||
+
+</div>
+</div>
+
+---
+
+recall &rarr; **magnetic** disks
+
+---
+
+### disk | **rotation**
+
+<img src="./img/fs_devices/hdd_1.png" height="640">
+
+---
+
+### disk | **seek**
+
+<img src="./img/fs_devices/hdd_2.png" height="640">
+
+---
+
+how slow is a **random** 4 KiB read?
+
+---
+
+### disk | **one random 4 KiB read**
+
+- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
+
+---
+
+### disk | **one random 4 KiB read**
+
+- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
+- average **rotation** &rarr; half a revolution $= 4.17$ ms
+
+---
+
+### disk | **one random 4 KiB read**
+
+- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
+- average **rotation** &rarr; half a revolution $= 4.17$ ms
+- average **seek** &rarr; $\approx 8$ ms
+
+---
+
+### disk | **one random 4 KiB read**
+
+- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
+- average **rotation** &rarr; half a revolution $= 4.17$ ms
+- average **seek** &rarr; $\approx 8$ ms
+- **transfer** 4 KiB at <scb>200</scb> MB/s &rarr; $\frac{4096}{200 \times 10^6}$ s $= 20.5$ &micro;s
+
+---
+
+### disk | **one random 4 KiB read**
+
+$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+
+---
+
+### disk | **one random 4 KiB read**
+
+$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+
+- $\frac{1000}{12.19} \approx 82$ reads/s
+- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+
+---
+
+### disk | **one random 4 KiB read**
+
+$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+
+- $\frac{1000}{12.19} \approx 82$ reads/s
+- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+
+<br>
+
+sequential &rarr; <scb>200</scb> MB/s &rarr; **~600x** faster!
+
+---
+
+### disk | **one random 4 KiB read**
+
+$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+
+- $\frac{1000}{12.19} \approx 82$ reads/s
+- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+
+<br>
+
+sequential &rarr; <scb>200</scb> MB/s &rarr; **~600x** faster!
+
+<center><div class="center" data-id="box" style="height: 75px; width: 520px; background: orange;">
+rotation good, <b>seek bad!</b>
+</div></center>
+
+Note:
+- numbers: 7200 RPM, 8 ms average seek, 200 MB/s media rate (a modern 3.5" drive); computed in tools/examples/fs_devices_calc.py.
+- the ODP's "head seeks (0.2 MB/s) vs rotation (80 MB/s)" are the same idea with older numbers; modern drives stream 200-280 MB/s sequentially.
+
+---
+
+first &rarr; **SSDs**
+
+---
+
+### flash | **reads**
+
+two technologies:
+
+- **NAND** &rarr; SSDs, USB sticks, phones
+- NOR &rarr; code storage in microcontrollers
+
+---
+
+NAND flash reads:
+
+- unit &rarr; a **page** [<scb>4</scb>&ndash;<scb>16</scb> KiB]
+
+---
+
+NAND flash reads:
+
+- unit &rarr; a **page** [<scb>4</scb>&ndash;<scb>16</scb> KiB]
+- **random** access &rarr; any page as fast as any other
+
+---
+
+### flash | **reads**
+
+<img src="./img/fs_devices/flash_read.png" height="360">
+
+no head, no rotation &rarr; **random** reads are **cheap**!
+
+Note:
+- correction: the ODP says "reads on 512 B boundaries, aggregated into 4096 B pages". The device *exposes* 512 B (or 4 KiB) logical sectors, but NAND itself reads and programs whole pages, 4-16 KiB on current chips.
+
+---
+
+but...**writes** are a different story
+
+---
+
+### flash | **writes**
+
+- write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
+
+---
+
+### flash | **writes**
+
+- write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
+- back to <scb>1</scb>? &rarr; must **erase**
+
+---
+
+### flash | **writes**
+
+- write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
+- back to <scb>1</scb>? &rarr; must **erase**
+- erase unit &rarr; a whole **erase block** [many pages]
+
+---
+
+### flash | **writes**
+
+- write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
+- back to <scb>1</scb>? &rarr; must **erase**
+- erase unit &rarr; a whole **erase block** [many pages]
+- each erase block &rarr; **limited** number of erases
+
+Note:
+- correction to the lecture audio: erasing does not "zero out" a block -- it sets every bit to 1; programming (writing) can only clear bits to 0, which is why an update needs an erase first.
+
+---
+
+### flash | **erase blocks**
+
+<img src="./img/fs_devices/flash_eb.png" height="330">
+
+- erase block &rarr; e.g. <scb>256</scb> pages of <scb>16</scb> KiB = <scb>4</scb> MiB
+- older chips &rarr; <scb>64</scb>&ndash;<scb>256</scb> KiB
+
+---
+
+so, what if we want to **overwrite** one page?
+
+---
+
+### flash | **write in place**
+
+want &rarr; replace <scb>b</scb> with <scb>e</scb>
+
+<img src="./img/fs_devices/rmw_1.png" height="520">
+
+---
+
+### flash | **write in place**
+
+1. **read** <scb>a</scb>, <scb>c</scb>, <scb>d</scb> into RAM
+
+<img src="./img/fs_devices/rmw_2.png" height="520">
+
+---
+
+### flash | **write in place**
+
+2. **erase** whole block [all bits &rarr; <scb>1</scb>]
+
+<img src="./img/fs_devices/rmw_3.png" height="520">
+
+---
+
+### flash | **write in place**
+
+3. **write** <scb>a</scb>, <scb>e</scb>, <scb>c</scb>, <scb>d</scb> back
+
+<img src="./img/fs_devices/rmw_4.png" height="520">
+
+---
+
+### flash | **write in place**
+
+<img src="./img/fs_devices/rmw_4.png" height="400">
+
+**N-1** reads, **1** erase, **N** writes &rarr; for **one** page!
+
+---
+
+### flash | **write in place** | **cost**
+
+- $t_R \approx 0.05$ ms [read page]
+- $t_P \approx 0.5$ ms [program page]
+- $t_E \approx 3$ ms [erase block]
+
+---
+
+$$T_{in-place} = (N-1) t_R + t_E + N t_P$$
+
+| pages per block | in place | new page instead | ratio |
+|---|---|---|---|
+| $N = 4$ [figure] | <scb>5.15</scb> ms | <scb>0.5</scb> ms | **10x** |
+
+---
+
+$$T_{in-place} = (N-1) t_R + t_E + N t_P$$
+
+| pages per block | in place | new page instead | ratio |
+|---|---|---|---|
+| $N = 4$ [figure] | <scb>5.15</scb> ms | <scb>0.5</scb> ms | **10x** |
+| $N = 256$ [real chip] | <scb>143.75</scb> ms | <scb>0.5</scb> ms | **<span style="background-color: darkred; color: white;">&nbsp; ~290x &nbsp;</span>** |
+||
+
+Note:
+- typical TLC NAND timings; computed in tools/examples/fs_devices_calc.py. The ODP's "> 10x slower" matches the 4-page toy block; real erase blocks hold hundreds of pages.
+
+---
+
+worse &rarr; erase blocks **wear out**!
+
+---
+
+### flash | **wear**
+
+<img src="./img/fs_devices/wear_1.png" height="560">
+
+one **hot** block &rarr; worn out, rest barely used
+
+---
+
+### flash | **how many erases?**
+
+| cell type | bits/cell | erases per block |
+|---|---|---|
+| **SLC** | <scb>1</scb> | ~<scb>100,000</scb> |
+
+---
+
+### flash | **how many erases?**
+
+| cell type | bits/cell | erases per block |
+|---|---|---|
+| **SLC** | <scb>1</scb> | ~<scb>100,000</scb> |
+| **MLC** | <scb>2</scb> | ~<scb>3,000</scb>&ndash;<scb>10,000</scb> |
+
+---
+
+### flash | **how many erases?**
+
+| cell type | bits/cell | erases per block |
+|---|---|---|
+| **SLC** | <scb>1</scb> | ~<scb>100,000</scb> |
+| **MLC** | <scb>2</scb> | ~<scb>3,000</scb>&ndash;<scb>10,000</scb> |
+| **TLC** | <scb>3</scb> | ~<scb>1,000</scb>&ndash;<scb>3,000</scb> |
+
+---
+
+### flash | **how many erases?**
+
+| cell type | bits/cell | erases per block |
+|---|---|---|
+| **SLC** | <scb>1</scb> | ~<scb>100,000</scb> |
+| **MLC** | <scb>2</scb> | ~<scb>3,000</scb>&ndash;<scb>10,000</scb> |
+| **TLC** | <scb>3</scb> | ~<scb>1,000</scb>&ndash;<scb>3,000</scb> |
+| **QLC** | <scb>4</scb> | ~<scb>1,000</scb> |
+||
+
+Note:
+- correction: the ODP's "erasure cycles: 100K" is SLC; consumer SSDs today are TLC/QLC with a few thousand (or fewer) erases per block.
+
+---
+
+### flash | **wear leveling**
+
+<img src="./img/fs_devices/wear_2.png" height="560">
+
+goal &rarr; **spread** erases across **all** blocks
+
+---
+
+who does wear leveling?
+
+---
+
+### flash | **wear leveling**
+
+| where | who | examples |
+|---|---|---|
+| **OS** | flash **file system** | <sc>JFFS2</sc>, <sc>UBIFS</sc>, <sc>F2FS</sc> |
+
+---
+
+### flash | **wear leveling**
+
+| where | who | examples |
+|---|---|---|
+| **OS** | flash **file system** | <sc>JFFS2</sc>, <sc>UBIFS</sc>, <sc>F2FS</sc> |
+| **device** | **flash translation layer** [FTL] <br> firmware on SSD's controller | every SSD, USB stick, SD card |
+||
+
+---
+
+### flash | **FTL**
+
+<img src="./img/fs_devices/ftl.png" height="560">
+
+logical block &rarr; physical page &rarr; **indirection**, again!
+
+---
+
+so, how do we **avoid** write in place?
+
+---
+
+### flash | **copy-on-write**
+
+<img src="./img/fs_devices/cow_1.png" height="440">
+
+---
+
+### flash | **copy-on-write**
+
+<img src="./img/fs_devices/cow_2.png" height="440">
+
+---
+
+### flash | **copy-on-write**
+
+<img src="./img/fs_devices/cow_2.png" height="380">
+
+1 write, **0** erases &rarr; **<span style="background-color: green; color: white;">&nbsp; 10x+ &nbsp;</span>** faster
+
+---
+
+### flash | **copy-on-write**
+
+<img src="./img/fs_devices/cow_2.png" height="380">
+
+1 write, **0** erases &rarr; **<span style="background-color: green; color: white;">&nbsp; 10x+ &nbsp;</span>** faster
+
+goal &rarr; **append-only** write log
+
+---
+
+but...when can we **reuse** <scb>b</scb>'s page?
+
+---
+
+but...when can we **reuse** <scb>b</scb>'s page?
+
+## **garbage collection!**
+
+---
+
+### SSD vs disk | **numbers**
+
+---
+
+### SSD vs disk | **numbers**
+
+|  | SSD | disk |
+|---|---|---|
+| **throughput** | <scb>0.5</scb> GB/s [SATA] <br> &ndash; <scb>7</scb>+ GB/s [NVMe] | ~<scb>250</scb> MB/s seq <br> ~<scb>0.3</scb> MB/s random |
+
+---
+
+### SSD vs disk | **numbers**
+
+|  | SSD | disk |
+|---|---|---|
+| **throughput** | <scb>0.5</scb> GB/s [SATA] <br> &ndash; <scb>7</scb>+ GB/s [NVMe] | ~<scb>250</scb> MB/s seq <br> ~<scb>0.3</scb> MB/s random |
+| **latency** | ~<scb>0.1</scb> ms | ~<scb>10</scb> ms |
+
+---
+
+### SSD vs disk | **numbers**
+
+|  | SSD | disk |
+|---|---|---|
+| **throughput** | <scb>0.5</scb> GB/s [SATA] <br> &ndash; <scb>7</scb>+ GB/s [NVMe] | ~<scb>250</scb> MB/s seq <br> ~<scb>0.3</scb> MB/s random |
+| **latency** | ~<scb>0.1</scb> ms | ~<scb>10</scb> ms |
+| **largest** | ~<scb>60</scb>&ndash;<scb>120</scb> TB | ~<scb>30</scb> TB |
+
+---
+
+### SSD vs disk | **numbers**
+
+|  | SSD | disk |
+|---|---|---|
+| **throughput** | <scb>0.5</scb> GB/s [SATA] <br> &ndash; <scb>7</scb>+ GB/s [NVMe] | ~<scb>250</scb> MB/s seq <br> ~<scb>0.3</scb> MB/s random |
+| **latency** | ~<scb>0.1</scb> ms | ~<scb>10</scb> ms |
+| **largest** | ~<scb>60</scb>&ndash;<scb>120</scb> TB | ~<scb>30</scb> TB |
+| **wear** | <scb>1K</scb>&ndash;<scb>100K</scb> erases/block | none [mechanical] |
+||
+
+---
+
+### SSD vs disk | **numbers**
+
+|  | SSD | disk |
+|---|---|---|
+| **throughput** | <scb>0.5</scb> GB/s [SATA] <br> &ndash; <scb>7</scb>+ GB/s [NVMe] | ~<scb>250</scb> MB/s seq <br> ~<scb>0.3</scb> MB/s random |
+| **latency** | ~<scb>0.1</scb> ms | ~<scb>10</scb> ms |
+| **largest** | ~<scb>60</scb>&ndash;<scb>120</scb> TB | ~<scb>30</scb> TB |
+| **wear** | <scb>1K</scb>&ndash;<scb>100K</scb> erases/block | none [mechanical] |
+||
+
+<br>
+
+disks today &rarr; **cheap**, **large** storage
+
+Note:
+- updated numbers (2025): SATA SSDs ~550 MB/s, PCIe 4/5 NVMe 7-14 GB/s; largest enterprise SSDs 61.44 TB and 122.88 TB; largest HDDs ~30-36 TB per drive.
+- corrections to the ODP/lecture: disks are not "~20 MB/s sequential" (modern drives stream 200-280 MB/s) and no single disk holds "100s of TiB". Random 4 KiB on a disk is ~0.3-0.4 MB/s (see the 12.19 ms computation).
+
+---
+
+### file systems for **devices**
+
+---
+
+### file systems for **devices**
+
+1. **SSD** &rarr; wear leveling, **no** write in place
+
+---
+
+### file systems for **devices**
+
+1. **SSD** &rarr; wear leveling, **no** write in place
+2. **disk** &rarr; rotation good, seek bad
+
+---
+
+first &rarr; a simple flash file system: <sc>JFFS</sc>
+
+---
+
+flash as a **ring buffer**:
+
+- **head** &rarr; where the next write goes
+
+---
+
+flash as a **ring buffer**:
+
+- **head** &rarr; where the next write goes
+- **tail** &rarr; oldest data
+
+---
+
+flash as a **ring buffer**:
+
+- **head** &rarr; where the next write goes
+- **tail** &rarr; oldest data
+- between tail and head &rarr; **written** pages
+
+---
+
+flash as a **ring buffer**:
+
+- **head** &rarr; where the next write goes
+- **tail** &rarr; oldest data
+- between tail and head &rarr; **written** pages
+- outside &rarr; **erased** pages
+
+---
+
+### <sc>JFFS</sc> | **write log**
+
+every page has a header:
+
+| field | means |
+|---|---|
+| **inode #** | which file/directory |
+| **version** | newer &rarr; higher |
+| **block offset** | which block of the file |
+||
+
+---
+
+### <sc>JFFS</sc> | **write log**
+
+log: <scb>[inode, version, offset]</scb> per page
+
+<img src="./img/fs_devices/jffs_1.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **write log**
+
+<scb>write(fd, buf, 100)</scb> &rarr; inode <scb>2</scb>, block <scb>1</scb>
+
+<img src="./img/fs_devices/jffs_2.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **write log**
+
+append at **head** &rarr; same inode, **version + 1**, same offset
+
+<img src="./img/fs_devices/jffs_3.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **write log**
+
+many writes later &rarr; flash (almost) **full**
+
+<img src="./img/fs_devices/jffs_4.png" height="560">
+
+---
+
+where are we?
+
+---
+
+### <sc>JFFS</sc> | **where are we?**
+
+1. flash is **full** &rarr; where do new writes go?
+
+---
+
+### <sc>JFFS</sc> | **where are we?**
+
+1. flash is **full** &rarr; where do new writes go?
+2. **no index** &rarr; where is a file's data?
+
+---
+
+### <sc>JFFS</sc> | **where are we?**
+
+1. flash is **full** &rarr; where do new writes go?
+2. **no index** &rarr; where is a file's data?
+3. **no erases** so far!
+
+---
+
+### <sc>JFFS</sc> | **where are we?**
+
+1. flash is **full** &rarr; **<span style="background-color: green; color: white;">&nbsp; garbage collect &nbsp;</span>** old versions
+2. **no index** &rarr; current data = **highest version** of each <scb>(inode, offset)</scb>
+3. **no erases** so far!
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+1. copy **live** pages of tail's erase block &rarr; head
+
+<img src="./img/fs_devices/gc_1.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+2. **erase** that block &rarr; move tail
+
+<img src="./img/fs_devices/gc_2.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+3. next block &rarr; copy its live pages
+
+<img src="./img/fs_devices/gc_3.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+4. erase &rarr; move tail
+
+<img src="./img/fs_devices/gc_4.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+5. nothing live? &rarr; just erase
+
+<img src="./img/fs_devices/gc_5.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+6. tail &rarr; head: only **live** data
+
+<img src="./img/fs_devices/gc_6.png" height="560">
+
+---
+
+### <sc>JFFS</sc> | **garbage collection**
+
+<img src="./img/fs_devices/gc_6.png" height="400">
+
+every block erased **once** &rarr; **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** wear leveling!
+
+---
+
+but...what's the **catch**?
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn |  |
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn | **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** |
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn | **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** |
+| **GC cost** | copies **all** live data, <br> even unmodified |  |
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn | **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** |
+| **GC cost** | copies **all** live data, <br> even unmodified | **<span style="background-color: darkred; color: white;">&nbsp; high &nbsp;</span>** |
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn | **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** |
+| **GC cost** | copies **all** live data, <br> even unmodified | **<span style="background-color: darkred; color: white;">&nbsp; high &nbsp;</span>** |
+| **index** | none &rarr; scan **whole** flash at mount |  |
+
+---
+
+### <sc>JFFS</sc> | **analysis**
+
+| property | how | verdict |
+|---|---|---|
+| **wear leveling** | every block erased in turn | **<span style="background-color: green; color: white;">&nbsp; perfect &nbsp;</span>** |
+| **GC cost** | copies **all** live data, <br> even unmodified | **<span style="background-color: darkred; color: white;">&nbsp; high &nbsp;</span>** |
+| **index** | none &rarr; scan **whole** flash at mount | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+||
+
+---
+
+imagine &rarr; SSD **80%** full, **3%** modified
+
+---
+
+imagine &rarr; SSD **80%** full, **3%** modified
+
+$$\frac{80}{3} \approx 27 \text{ live pages copied per garbage page freed}$$
+
+<br>
+
+GC itself &rarr; **wears** the flash!
+
+---
+
+so, how do we **fix** this?
+
+---
+
+<sc>JFFS2</sc> &rarr; keep **lists** of erase blocks, pick by $n = jiffies \bmod 128$:
+
+| $n$ | pick from | chance |
+|---|---|---|
+| $< 50$ | **erasable** [already garbage] | <scb>39</scb>% |
+
+---
+
+<sc>JFFS2</sc> &rarr; keep **lists** of erase blocks, pick by $n = jiffies \bmod 128$:
+
+| $n$ | pick from | chance |
+|---|---|---|
+| $< 50$ | **erasable** [already garbage] | <scb>39</scb>% |
+| $< 110$ | **very dirty** | <scb>47</scb>% |
+
+---
+
+<sc>JFFS2</sc> &rarr; keep **lists** of erase blocks, pick by $n = jiffies \bmod 128$:
+
+| $n$ | pick from | chance |
+|---|---|---|
+| $< 50$ | **erasable** [already garbage] | <scb>39</scb>% |
+| $< 110$ | **very dirty** | <scb>47</scb>% |
+| $< 126$ | **dirty** | <scb>12.5</scb>% |
+
+---
+
+<sc>JFFS2</sc> &rarr; keep **lists** of erase blocks, pick by $n = jiffies \bmod 128$:
+
+| $n$ | pick from | chance |
+|---|---|---|
+| $< 50$ | **erasable** [already garbage] | <scb>39</scb>% |
+| $< 110$ | **very dirty** | <scb>47</scb>% |
+| $< 126$ | **dirty** | <scb>12.5</scb>% |
+| else | **clean** [static data] | <scb>1.6</scb>% |
+||
+
+---
+
+### <sc>JFFS2</sc> | **smarter GC**
+
+mostly **dirty** blocks &rarr; little copying
+
+occasionally **clean** blocks &rarr; static data still wear-levels
+
+---
+
+see [<scb>fs/jffs2/gc.c</scb>](https://elixir.bootlin.com/linux/latest/source/fs/jffs2/gc.c) &rarr; <scb>jffs2_find_gc_block()</scb>
+
+Note:
+- correction: the lecture says JFFS2 reuses blocks "99% vs 1%". The real code picks from erasable/very-dirty/dirty/clean lists with n = jiffies % 128 thresholds 50/110/126: ~98.4% non-clean, 2/128 = 1.6% clean.
+
+---
+
+what about the missing **index**?
+
+---
+
+### flash file systems | **index**
+
+- <sc>JFFS2</sc> &rarr; scan **all** of flash at mount
+
+---
+
+### flash file systems | **index**
+
+- <sc>JFFS2</sc> &rarr; scan **all** of flash at mount
+- **big** flash &rarr; slow mount, lots of RAM
+
+---
+
+### flash file systems | **index**
+
+- <sc>JFFS2</sc> &rarr; scan **all** of flash at mount
+- **big** flash &rarr; slow mount, lots of RAM
+- <sc>UBIFS</sc> &rarr; keeps a **B+-tree index on flash**
+
+---
+
+### flash file systems | **index**
+
+- <sc>JFFS2</sc> &rarr; scan **all** of flash at mount
+- **big** flash &rarr; slow mount, lots of RAM
+- <sc>UBIFS</sc> &rarr; keeps a **B+-tree index on flash**
+    - updated **out of place** [COW]
+    - small **journal** replayed at mount
+
+see [<sc>UBIFS</sc> docs](https://docs.kernel.org/filesystems/ubifs.html)
+
+Note:
+- correction: the ODP says UBIFS "stores the index on disk (on normal shutdown)". UBIFS always keeps its index on flash as a wandering B+-tree, committed periodically; only the journal since the last commit is replayed at mount, clean shutdown or not.
+
+---
+
+append-only log + garbage collection &rarr; **every** SSD's FTL!
+
+---
+
+second &rarr; **disks**
+
+---
+
+recall &rarr; **contiguous** allocation
+
+---
+
+### disk | **contiguous**
+
+<img src="./img/fs_devices/contig_1.png" height="440">
+
+data **sequential** on disk &rarr; rotation, **no** seeks
+
+---
+
+### disk | **contiguous**
+
+|  | contiguous |
+|---|---|
+| **sequential** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### disk | **contiguous**
+
+|  | contiguous |
+|---|---|
+| **sequential** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** <br> start + offset |
+
+---
+
+### disk | **contiguous**
+
+|  | contiguous |
+|---|---|
+| **sequential** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** <br> start + offset |
+| **fragmentation** | **<span style="background-color: darkred; color: white;">&nbsp; external &nbsp;</span>** |
+
+---
+
+### disk | **contiguous**
+
+|  | contiguous |
+|---|---|
+| **sequential** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** <br> start + offset |
+| **fragmentation** | **<span style="background-color: darkred; color: white;">&nbsp; external &nbsp;</span>** |
+| **file growth** | **<span style="background-color: darkred; color: white;">&nbsp; may not fit! &nbsp;</span>** |
+||
+
+---
+
+### disk | **contiguous**
+
+<img src="./img/fs_devices/contig_2.png" height="440">
+
+file grows &rarr; **move** everything?
+
+---
+
+...but maybe we can **build** on it?
+
+---
+
+...but maybe we can **build** on it?
+
+index a file as a **collection** of contiguous allocations
+
+---
+
+...but maybe we can **build** on it?
+
+index a file as a **collection** of contiguous allocations
+
+## **extents!**
+
+---
+
+### disk | **extents**
+
+extent &rarr; <scb>&lt;start, length&gt;</scb>
+
+<img src="./img/fs_devices/extents_1.png" height="560">
+
+---
+
+### disk | **extents**
+
+which disk block holds file block <scb>9</scb>?
+
+<img src="./img/fs_devices/extents_1.png" height="520">
+
+---
+
+### disk | **extents**
+
+which disk block holds file block <scb>9</scb>?
+
+<img src="./img/fs_devices/extents_2.png" height="520">
+
+---
+
+### disk | **extents** | **lookup**
+
+index &rarr; $[\langle s_0, l_0 \rangle, \langle s_1, l_1 \rangle, \ldots]$
+
+find first $k$ with $l_0 + \ldots + l_k > off$ &rarr; block $s_k + (off - (l_0 + \ldots + l_{k-1}))$
+
+---
+
+but...a long **array** of extents?
+
+---
+
+but...a long **array** of extents?
+
+what data structure gives **logarithmic** lookup?
+
+---
+
+but...a long **array** of extents?
+
+what data structure gives **logarithmic** lookup?
+
+## **B-tree** [B+-tree]
+
+---
+
+### disk | **extent tree**
+
+<img src="./img/fs_devices/btree.png" height="600">
+
+---
+
+### disk | **extent tree**
+
+<img src="./img/fs_devices/btree.png" height="400">
+
+binary tree? &rarr; node too **small** for a disk block
+
+---
+
+### disk | **extent tree**
+
+<img src="./img/fs_devices/btree.png" height="400">
+
+binary tree? &rarr; node too **small** for a disk block
+
+B-tree node &rarr; **one** disk block, **many** children &rarr; few levels
+
+---
+
+### extents | **in practice**
+
+| file system | index | notes |
+|---|---|---|
+| <sc>ext4</sc> | **extent tree** | extent &le; <scb>32768</scb> blocks [<scb>128</scb> MiB] |
+
+---
+
+### extents | **in practice**
+
+| file system | index | notes |
+|---|---|---|
+| <sc>ext4</sc> | **extent tree** | extent &le; <scb>32768</scb> blocks [<scb>128</scb> MiB] |
+| <sc>XFS</sc> | extents in **B+-trees** | since 1994 |
+
+---
+
+### extents | **in practice**
+
+| file system | index | notes |
+|---|---|---|
+| <sc>ext4</sc> | **extent tree** | extent &le; <scb>32768</scb> blocks [<scb>128</scb> MiB] |
+| <sc>XFS</sc> | extents in **B+-trees** | since 1994 |
+| <sc>btrfs</sc> | extents in **COW B-trees** | Linux, since 2009 |
+
+---
+
+### extents | **in practice**
+
+| file system | index | notes |
+|---|---|---|
+| <sc>ext4</sc> | **extent tree** | extent &le; <scb>32768</scb> blocks [<scb>128</scb> MiB] |
+| <sc>XFS</sc> | extents in **B+-trees** | since 1994 |
+| <sc>btrfs</sc> | extents in **COW B-trees** | Linux, since 2009 |
+| <sc>ZFS</sc> | tree of **block pointers** | variable-size blocks, COW |
+||
+
+Note:
+- correction: the ODP lists "BTRFS, ZFS" as extent + B*-tree file systems. btrfs is (COW B-trees of extent items); ZFS is not B-tree based -- it uses a Merkle tree of block pointers with variable-size records. ext4 and XFS are the classic extent-tree examples.
+
+---
+
+### extents | **in practice**
+
+<scb>200</scb> MiB file, 4 KiB blocks &rarr; <scb>51,200</scb> blocks:
+
+| index | entries |
+|---|---|
+| <sc>ext4</sc>, contiguous | <scb>2</scb> extents |
+| block list [<scb>1</scb> pointer/block] | <scb>51,200</scb> pointers |
+||
+
+[<scb>xv6</scb> max file &rarr; $(12 + 128) \times 512 = 71680$ bytes!]
+
+---
+
+...even on **SSDs**!
+
+---
+
+...even on **SSDs**!
+
+why? &rarr; extents keep I/O **sequential**
+
+---
+
+...even on **SSDs**!
+
+why? &rarr; extents keep I/O **sequential**
+
+FTL underneath &rarr; does the log + wear leveling
+
+---
+
+### storage **stack**
+
+<img src="./img/fs_devices/stack.png" height="640">
+
+---
+
+### storage **stack**
+
+| layer | focus |
+|---|---|
+| **file system** | extents + B+-trees <br> **sequential** reads/writes |
+
+---
+
+### storage **stack**
+
+| layer | focus |
+|---|---|
+| **file system** | extents + B+-trees <br> **sequential** reads/writes |
+| **FTL** | **wear leveling** <br> COW write log + GC |
+||
+
+---
+
+so, what does <scb>xv6</scb> do?
+
+---
+
+### <scb>xv6</scb> | **devices**
+
+- **no** extents &rarr; direct + indirect block pointers
+
+---
+
+### <scb>xv6</scb> | **devices**
+
+- **no** extents &rarr; direct + indirect block pointers
+- **buffer cache** of disk blocks [<scb>bio.c</scb>]
+
+---
+
+### <scb>xv6</scb> | **devices**
+
+- **no** extents &rarr; direct + indirect block pointers
+- **buffer cache** of disk blocks [<scb>bio.c</scb>]
+- one **IDE** disk queue [<scb>ide.c</scb>]
+
+---
+
+### <scb>xv6</scb> | <scb>bread()</scb>/<scb>bwrite()</scb> [<scb>bio.c</scb>]
+
+```C [1-2|6|7-9|13-14|18-19]
+struct buf*
+bread(uint dev, uint blockno)
+{
+  struct buf *b;
+
+  b = bget(dev, blockno);
+  if((b->flags & B_VALID) == 0) {
+    iderw(b);
+  }
+  return b;
+}
+
+void
+bwrite(struct buf *b)
+{
+  if(!holdingsleep(&b->lock))
+    panic("bwrite");
+  b->flags |= B_DIRTY;
+  iderw(b);
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>bread()</scb>/<scb>bwrite()</scb> [<scb>bio.c</scb>]
+
+```C
+struct buf*
+bread(uint dev, uint blockno)
+{
+  struct buf *b;
+
+  b = bget(dev, blockno);
+  if((b->flags & B_VALID) == 0) {
+    iderw(b);
+  }
+  return b;
+}
+
+void
+bwrite(struct buf *b)
+{
+  if(!holdingsleep(&b->lock))
+    panic("bwrite");
+  b->flags |= B_DIRTY;
+  iderw(b);
+}
+```
+
+---
+
+### <scb>xv6</scb> | **buffer cache**
+
+- cached? &rarr; **no** disk access
+
+---
+
+### <scb>xv6</scb> | **buffer cache**
+
+- cached? &rarr; **no** disk access
+- not cached &rarr; <scb>iderw()</scb> reads it
+
+---
+
+### <scb>xv6</scb> | **buffer cache**
+
+- cached? &rarr; **no** disk access
+- not cached &rarr; <scb>iderw()</scb> reads it
+- <scb>bwrite()</scb> &rarr; mark **dirty**, <scb>iderw()</scb> writes it
+
+---
+
+### <scb>xv6</scb> | <scb>iderw()</scb> [<scb>ide.c</scb>]
+
+```C [1-2|15-19|21-23|25-28]
+void
+iderw(struct buf *b)
+{
+  struct buf **pp;
+
+  if(!holdingsleep(&b->lock))
+    panic("iderw: buf not locked");
+  if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
+    panic("iderw: nothing to do");
+  if(b->dev != 0 && !havedisk1)
+    panic("iderw: ide disk 1 not present");
+
+  acquire(&idelock);  //DOC:acquire-lock
+
+  // Append b to idequeue.
+  b->qnext = 0;
+  for(pp=&idequeue; *pp; pp=&(*pp)->qnext)  //DOC:insert-queue
+    ;
+  *pp = b;
+
+  // Start disk if necessary.
+  if(idequeue == b)
+    idestart(b);
+
+  // Wait for request to finish.
+  while((b->flags & (B_VALID|B_DIRTY)) != B_VALID){
+    sleep(b, &idelock);
+  }
+
+
+  release(&idelock);
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>iderw()</scb> [<scb>ide.c</scb>]
+
+```C
+void
+iderw(struct buf *b)
+{
+  struct buf **pp;
+
+  if(!holdingsleep(&b->lock))
+    panic("iderw: buf not locked");
+  if((b->flags & (B_VALID|B_DIRTY)) == B_VALID)
+    panic("iderw: nothing to do");
+  if(b->dev != 0 && !havedisk1)
+    panic("iderw: ide disk 1 not present");
+
+  acquire(&idelock);  //DOC:acquire-lock
+
+  // Append b to idequeue.
+  b->qnext = 0;
+  for(pp=&idequeue; *pp; pp=&(*pp)->qnext)  //DOC:insert-queue
+    ;
+  *pp = b;
+
+  // Start disk if necessary.
+  if(idequeue == b)
+    idestart(b);
+
+  // Wait for request to finish.
+  while((b->flags & (B_VALID|B_DIRTY)) != B_VALID){
+    sleep(b, &idelock);
+  }
+
+
+  release(&idelock);
+}
+```
+
+---
+
+<scb>idequeue</scb> &rarr; append at **end**
+
+---
+
+<scb>idequeue</scb> &rarr; append at **end**
+
+disk scheduling &rarr; **FCFS**!
+
+---
+
+<scb>idequeue</scb> &rarr; append at **end**
+
+disk scheduling &rarr; **FCFS**!
+
+<sc>Linux</sc> &rarr; pluggable I/O schedulers:
+
+```
+$ cat /sys/block/vda/queue/scheduler
+none [mq-deadline] kyber
+```
+
+<font size="6">[<scb>none</scb> &rarr; common for NVMe SSDs: no seeks to optimize]</font>
+
+---
+
+let's **measure**!
+
+---
+
+what does the kernel **know** about a disk?
+
+---
+
+### example | **what the kernel sees**
+
+```C [1|8|15-21|22|23-25]
+/* what does the kernel know about each disk?  (from /sys/block/<dev>/queue/) */
+#include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+
+static long rd(const char *dev, const char *attr) {
+    char p[256]; long v = -1;
+    snprintf(p, sizeof p, "/sys/block/%s/%s", dev, attr);
+    FILE *f = fopen(p, "r");
+    if (f) { if (fscanf(f, "%ld", &v) != 1) v = -1; fclose(f); }
+    return v;
+}
+
+int main(void) {
+    DIR *d = opendir("/sys/block");
+    struct dirent *e;
+    printf("%-6s %10s %10s %10s %12s\n", "dev", "rotational", "logical", "physical", "size");
+    while ((e = readdir(d))) {
+        const char *n = e->d_name;
+        if (n[0] == '.' || !strncmp(n, "loop", 4) || !strncmp(n, "ram", 3) || !strncmp(n, "nbd", 3))
+            continue;                                  // skip pseudo devices
+        long sectors = rd(n, "size");                  // always in 512-byte units
+        printf("%-6s %10ld %9ldB %9ldB %9.1f GiB\n", n, rd(n, "queue/rotational"),
+               rd(n, "queue/logical_block_size"), rd(n, "queue/physical_block_size"),
+               sectors * 512.0 / (1L << 30));
+    }
+    closedir(d);
+    return 0;
+}
+```
+
+---
+
+### example | **what the kernel sees**
+
+```C
+/* what does the kernel know about each disk?  (from /sys/block/<dev>/queue/) */
+#include <dirent.h>
+#include <stdio.h>
+#include <string.h>
+
+static long rd(const char *dev, const char *attr) {
+    char p[256]; long v = -1;
+    snprintf(p, sizeof p, "/sys/block/%s/%s", dev, attr);
+    FILE *f = fopen(p, "r");
+    if (f) { if (fscanf(f, "%ld", &v) != 1) v = -1; fclose(f); }
+    return v;
+}
+
+int main(void) {
+    DIR *d = opendir("/sys/block");
+    struct dirent *e;
+    printf("%-6s %10s %10s %10s %12s\n", "dev", "rotational", "logical", "physical", "size");
+    while ((e = readdir(d))) {
+        const char *n = e->d_name;
+        if (n[0] == '.' || !strncmp(n, "loop", 4) || !strncmp(n, "ram", 3) || !strncmp(n, "nbd", 3))
+            continue;                                  // skip pseudo devices
+        long sectors = rd(n, "size");                  // always in 512-byte units
+        printf("%-6s %10ld %9ldB %9ldB %9.1f GiB\n", n, rd(n, "queue/rotational"),
+               rd(n, "queue/logical_block_size"), rd(n, "queue/physical_block_size"),
+               sectors * 512.0 / (1L << 30));
+    }
+    closedir(d);
+    return 0;
+}
+```
+
+---
+
+### example | **what the kernel sees** | **results**
+
+```
+$ ./devinfo
+dev    rotational    logical   physical         size
+vdb             1       512B       512B       0.6 GiB
+vda             1       512B       512B    1976.0 GiB
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc> VM, virtio disks]</font>
+
+---
+
+### example | **what the kernel sees** | **results**
+
+```
+$ ./devinfo
+dev    rotational    logical   physical         size
+vdb             1       512B       512B       0.6 GiB
+vda             1       512B       512B    1976.0 GiB
+```
+
+<scb>rotational = 1</scb>...but it's a **virtual** disk on a laptop **SSD**!
+
+---
+
+so, does **random** vs **sequential** matter here?
+
+---
+
+### example | **sequential vs random**
+
+```C [1|10-12|29|32-33|38-39|43-44]
+/* sequential vs random 4 KiB reads of the same file, bypassing the page cache (O_DIRECT) */
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define FILE_SZ (256L << 20)                       // 256 MiB test file
+#define BLK     4096                               // one 4 KiB block per read()
+#define NREADS  16384                              // 64 MiB read in each pattern
+
+static double now(void) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+int main(void) {
+    const char *path = "seqrand.dat";
+    char *buf;
+    if (posix_memalign((void **)&buf, BLK, BLK)) return 1;   // O_DIRECT needs aligned buffers
+    memset(buf, 'x', BLK);
+    int fd = open(path, O_CREAT | O_RDWR, 0644);
+    for (long off = 0; off < FILE_SZ; off += BLK)
+        if (pwrite(fd, buf, BLK, off) != BLK) return 1;
+    fsync(fd); close(fd);
+
+    fd = open(path, O_RDONLY | O_DIRECT);           // every read() goes to the device
+    if (fd < 0) { perror("O_DIRECT"); return 1; }
+    double t0 = now();
+    for (long i = 0; i < NREADS; i++)               // sequential: block 0, 1, 2, ...
+        if (pread(fd, buf, BLK, i * BLK) != BLK) return 1;
+    double seq = now() - t0;
+
+    srand(1);
+    t0 = now();
+    for (long i = 0; i < NREADS; i++)               // random: any block in the file
+        if (pread(fd, buf, BLK, (rand() % (FILE_SZ / BLK)) * BLK) != BLK) return 1;
+    double rnd = now() - t0;
+
+    double mib = NREADS * (double)BLK / (1 << 20);
+    printf("sequential: %6.1f us/read  %7.1f MiB/s\n", seq / NREADS * 1e6, mib / seq);
+    printf("random    : %6.1f us/read  %7.1f MiB/s\n", rnd / NREADS * 1e6, mib / rnd);
+    close(fd); unlink(path);
+    return 0;
+}
+```
+
+---
+
+### example | **sequential vs random**
+
+```C
+/* sequential vs random 4 KiB reads of the same file, bypassing the page cache (O_DIRECT) */
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define FILE_SZ (256L << 20)                       // 256 MiB test file
+#define BLK     4096                               // one 4 KiB block per read()
+#define NREADS  16384                              // 64 MiB read in each pattern
+
+static double now(void) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+int main(void) {
+    const char *path = "seqrand.dat";
+    char *buf;
+    if (posix_memalign((void **)&buf, BLK, BLK)) return 1;   // O_DIRECT needs aligned buffers
+    memset(buf, 'x', BLK);
+    int fd = open(path, O_CREAT | O_RDWR, 0644);
+    for (long off = 0; off < FILE_SZ; off += BLK)
+        if (pwrite(fd, buf, BLK, off) != BLK) return 1;
+    fsync(fd); close(fd);
+
+    fd = open(path, O_RDONLY | O_DIRECT);           // every read() goes to the device
+    if (fd < 0) { perror("O_DIRECT"); return 1; }
+    double t0 = now();
+    for (long i = 0; i < NREADS; i++)               // sequential: block 0, 1, 2, ...
+        if (pread(fd, buf, BLK, i * BLK) != BLK) return 1;
+    double seq = now() - t0;
+
+    srand(1);
+    t0 = now();
+    for (long i = 0; i < NREADS; i++)               // random: any block in the file
+        if (pread(fd, buf, BLK, (rand() % (FILE_SZ / BLK)) * BLK) != BLK) return 1;
+    double rnd = now() - t0;
+
+    double mib = NREADS * (double)BLK / (1 << 20);
+    printf("sequential: %6.1f us/read  %7.1f MiB/s\n", seq / NREADS * 1e6, mib / seq);
+    printf("random    : %6.1f us/read  %7.1f MiB/s\n", rnd / NREADS * 1e6, mib / rnd);
+    close(fd); unlink(path);
+    return 0;
+}
+```
+
+---
+
+prediction? &rarr; disk: random **~600x** slower...
+
+...and here?
+
+---
+
+### example | **sequential vs random** | **results**
+
+```
+$ ./seqrand
+sequential:   32.1 us/read    121.8 MiB/s
+random    :   29.7 us/read    131.5 MiB/s
+$ ./seqrand
+sequential:   28.6 us/read    136.7 MiB/s
+random    :   29.3 us/read    133.2 MiB/s
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc> VM, virtio disk on an SSD]</font>
+
+---
+
+### example | **sequential vs random** | **results**
+
+```
+$ ./seqrand
+sequential:   32.1 us/read    121.8 MiB/s
+random    :   29.7 us/read    131.5 MiB/s
+$ ./seqrand
+sequential:   28.6 us/read    136.7 MiB/s
+random    :   29.3 us/read    133.2 MiB/s
+```
+
+random &asymp; sequential &rarr; **flash** underneath!
+
+---
+
+what does **durability** cost?
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb>
+
+```C [1|20-22|30-31]
+/* what does durability cost?  1000 x 4 KiB writes, without and with fsync() after each */
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define N   1000
+#define BLK 4096
+
+static double now(void) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+static double run(int sync) {
+    char buf[BLK]; memset(buf, 'x', BLK);
+    int fd = open("wf.dat", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    double t0 = now();
+    for (int i = 0; i < N; i++) {
+        if (write(fd, buf, BLK) != BLK) return -1;
+        if (sync) fsync(fd);                       // wait until the block is on the device
+    }
+    double t = now() - t0;
+    close(fd); unlink("wf.dat");
+    return t / N * 1e6;                            // microseconds per write
+}
+
+int main(void) {
+    printf("write()           : %8.1f us each\n", run(0));
+    printf("write() + fsync() : %8.1f us each\n", run(1));
+    return 0;
+}
+```
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb>
+
+```C
+/* what does durability cost?  1000 x 4 KiB writes, without and with fsync() after each */
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+#define N   1000
+#define BLK 4096
+
+static double now(void) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+static double run(int sync) {
+    char buf[BLK]; memset(buf, 'x', BLK);
+    int fd = open("wf.dat", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    double t0 = now();
+    for (int i = 0; i < N; i++) {
+        if (write(fd, buf, BLK) != BLK) return -1;
+        if (sync) fsync(fd);                       // wait until the block is on the device
+    }
+    double t = now() - t0;
+    close(fd); unlink("wf.dat");
+    return t / N * 1e6;                            // microseconds per write
+}
+
+int main(void) {
+    printf("write()           : %8.1f us each\n", run(0));
+    printf("write() + fsync() : %8.1f us each\n", run(1));
+    return 0;
+}
+```
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb> | **results**
+
+```
+$ ./write_vs_fsync
+write()           :      2.0 us each
+write() + fsync() :    687.7 us each
+```
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb> | **results**
+
+```
+$ ./write_vs_fsync
+write()           :      2.0 us each
+write() + fsync() :    687.7 us each
+```
+
+- <scb>write()</scb> &rarr; copy into **page cache**, return
+- <scb>fsync()</scb> &rarr; wait for the **device** &rarr; **~300x** slower
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb> | **results**
+
+```
+$ ./write_vs_fsync
+write()           :      2.0 us each
+write() + fsync() :    687.7 us each
+```
+
+- <scb>write()</scb> &rarr; copy into **page cache**, return
+- <scb>fsync()</scb> &rarr; wait for the **device** &rarr; **~300x** slower
+
+...and what if power fails **before** <scb>fsync()</scb>?
+
+---
+
+### devices | **summary**
+
+---
+
+### devices | **summary**
+
+| device | physics | file system design |
+|---|---|---|
+| **disk** | rotation good, seek bad | **contiguous** &rarr; extents + B-trees |
+
+---
+
+### devices | **summary**
+
+| device | physics | file system design |
+|---|---|---|
+| **disk** | rotation good, seek bad | **contiguous** &rarr; extents + B-trees |
+| **flash** | erase blocks, limited erases | **COW** log + GC, wear leveling |
+
+---
+
+### devices | **summary**
+
+| device | physics | file system design |
+|---|---|---|
+| **disk** | rotation good, seek bad | **contiguous** &rarr; extents + B-trees |
+| **flash** | erase blocks, limited erases | **COW** log + GC, wear leveling |
+| **modern SSD** | FTL inside the device | extent FS **on top** of FTL |
+||
+
+---
+
+physics of devices &rarr; **intentional** OS design!
+
+---
+
+<center><div class="center" data-id="box" style="height: 75px; width: 760px; background: orange;">
+<b>crash consistency</b>...next topic!
+</div></center>
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>

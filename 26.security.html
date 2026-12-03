@@ -1,0 +1,2926 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **protection** and **security**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al., Stanton and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| mechanism | how | protects |
+|---|---|---|
+| **dual mode** | kernel vs user mode | kernel **from** processes |
+
+---
+
+| mechanism | how | protects |
+|---|---|---|
+| **dual mode** | kernel vs user mode | kernel **from** processes |
+| **virtual memory** | page tables | processes **from** each other |
+
+---
+
+| mechanism | how | protects |
+|---|---|---|
+| **dual mode** | kernel vs user mode | kernel **from** processes |
+| **virtual memory** | page tables | processes **from** each other |
+| **file systems** | owner + mode bits | files **from** users |
+||
+
+---
+
+but **who** decides who may access **what**?
+
+---
+
+today &rarr; **<span style="background-color: darkred; color: white;">&nbsp; protection &nbsp;</span>** and **security**
+
+---
+
+what do we want to **protect**?
+
+---
+
+system &rarr; a collection of **resources**
+
+| kind | examples |
+|---|---|
+| **physical** | memory, disk, network card |
+
+---
+
+system &rarr; a collection of **resources**
+
+| kind | examples |
+|---|---|
+| **physical** | memory, disk, network card |
+| **virtual** | files, processes, semaphores |
+||
+
+---
+
+system &rarr; a number of **principals**
+
+- **entities** that access resources
+
+---
+
+system &rarr; a number of **principals**
+
+- **entities** that access resources
+    - users, processes, threads
+
+---
+
+**<span style="background-color: darkred; color: white;">&nbsp; protection &nbsp;</span>** &rarr; every resource accessed **only** by principals **allowed** to do so
+
+---
+
+but...**who** checks?
+
+---
+
+### access control | **reference monitor**
+
+<img src="./img/security/refmon_1.png" height="560">
+
+---
+
+### access control | **reference monitor**
+
+<img src="./img/security/refmon_2.png" height="560">
+
+---
+
+### access control | **reference monitor**
+
+<img src="./img/security/refmon_3.png" height="560">
+
+---
+
+### access control | **reference monitor**
+
+- system knows **who** is asking &rarr; the **principal**
+
+---
+
+### access control | **reference monitor**
+
+- system knows **who** is asking &rarr; the **principal**
+- **all** accesses &rarr; go through reference monitor
+
+---
+
+### access control | **reference monitor**
+
+- system knows **who** is asking &rarr; the **principal**
+- **all** accesses &rarr; go through reference monitor
+- decides &rarr; **yes** or **no**
+
+---
+
+reference monitor must be:
+
+---
+
+reference monitor must be:
+
+1. **trusted** &rarr; makes **correct** decisions
+
+---
+
+reference monitor must be:
+
+1. **trusted** &rarr; makes **correct** decisions
+2. **simple** &rarr; _economy of mechanism_
+
+---
+
+reference monitor must be:
+
+1. **trusted** &rarr; makes **correct** decisions
+2. **simple** &rarr; _economy of mechanism_
+3. **protected** &rarr; from the principals it judges
+
+---
+
+reference monitor must be:
+
+1. **trusted** &rarr; makes **correct** decisions
+2. **simple** &rarr; _economy of mechanism_
+3. **protected** &rarr; from the principals it judges
+
+<br>
+
+otherwise &rarr; **<span style="background-color: darkred; color: white;">&nbsp; privilege escalation &nbsp;</span>**!
+
+---
+
+see [Saltzer & Schroeder, "_The Protection of Information in Computer Systems_", 1975](https://web.mit.edu/Saltzer/www/publications/protection/)
+
+---
+
+so, how does the reference monitor **decide**?
+
+---
+
+### access control | **guiding principles**
+
+- **need to know**
+
+---
+
+### access control | **guiding principles**
+
+- **need to know**
+- "_if I tell you, I'll have to kill you_" [IITYIHTKY]
+
+---
+
+### access control | **guiding principles**
+
+- **need to know**
+- "_if I tell you, I'll have to kill you_" [IITYIHTKY]
+    - movie intuition, **not** system design!
+
+Note:
+- IITYIHTKY = "if I tell you, I'd have to kill you" -- a movie cliche (e.g. Top Gun, 1986). Lecture uses it as the "need to know" intuition.
+- Saltzer & Schroeder (1975) list both economy of mechanism and least privilege among their design principles.
+
+---
+
+**<span style="background-color: darkred; color: white;">&nbsp; principle of least privilege &nbsp;</span>** [POLP]
+
+---
+
+**<span style="background-color: darkred; color: white;">&nbsp; principle of least privilege &nbsp;</span>** [POLP]
+
+principal &rarr; access to the **minimum** set of resources
+
+- **needed** for its task
+- nothing more
+
+---
+
+sounds obvious...but is it the **default**?
+
+---
+
+## **no!**
+
+---
+
+### least privilege | <sc>Linux</sc>
+
+- any process &rarr; can make **any** system call
+
+---
+
+### least privilege | <sc>Linux</sc>
+
+- any process &rarr; can make **any** system call
+    - **hundreds** of them, needed or not
+
+---
+
+### least privilege | <sc>Linux</sc>
+
+- any process &rarr; can make **any** system call
+    - **hundreds** of them, needed or not
+- fix &rarr; process **drops** rights it doesn't need
+
+---
+
+### least privilege | <sc>Linux</sc>
+
+- any process &rarr; can make **any** system call
+    - **hundreds** of them, needed or not
+- fix &rarr; process **drops** rights it doesn't need
+    - [seccomp](https://man7.org/linux/man-pages/man2/seccomp.2.html) &rarr; filter on **every** system call
+
+Note:
+- Linux has a few hundred system calls (~460 on x86-64 in 6.x). By default a process may invoke any of them; permission checks happen inside each call.
+- seccomp strict mode since 2.6.12 (2005); seccomp-bpf filters since Linux 3.5 (2012).
+- The lecture says Linux gives every process every system call -- true by default; seccomp is the opt-in least-privilege fix.
+
+---
+
+let's look at a `code` example &rarr; process gives up <scb>open()</scb>
+
+---
+
+### least privilege | <scb>seccomp_deny_open.c</scb>
+
+```C [1|21|23-31|28-29|33-34|36-37]
+/* least privilege: a process drops its right to open files (seccomp filter), then tries anyway */
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/seccomp.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+#if defined(__x86_64__)
+#define ARCH AUDIT_ARCH_X86_64
+#elif defined(__aarch64__)
+#define ARCH AUDIT_ARCH_AARCH64
+#endif
+
+int main(void) {
+    printf("before: open() -> %d\n", open("/etc/hostname", O_RDONLY));
+
+    struct sock_filter f[] = {                       /* tiny BPF program, run on EVERY system call */
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, ARCH, 1, 0),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),         /* unexpected ABI: kill */
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_openat, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM),        /* openat -> EPERM */
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),                /* everything else ok */
+    };
+    struct sock_fprog prog = { sizeof f / sizeof f[0], f };
+    prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);          /* required for unprivileged filters */
+    prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog);
+
+    int fd = open("/etc/hostname", O_RDONLY);
+    printf("after:  open() -> %d  [%s]\n", fd, strerror(errno));
+    printf("after:  write() still works\n");
+    return 0;
+}
+```
+
+---
+
+### least privilege | <scb>seccomp_deny_open.c</scb>
+
+```C
+/* least privilege: a process drops its right to open files (seccomp filter), then tries anyway */
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/audit.h>
+#include <linux/filter.h>
+#include <linux/seccomp.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+#if defined(__x86_64__)
+#define ARCH AUDIT_ARCH_X86_64
+#elif defined(__aarch64__)
+#define ARCH AUDIT_ARCH_AARCH64
+#endif
+
+int main(void) {
+    printf("before: open() -> %d\n", open("/etc/hostname", O_RDONLY));
+
+    struct sock_filter f[] = {                       /* tiny BPF program, run on EVERY system call */
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, ARCH, 1, 0),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_KILL_PROCESS),         /* unexpected ABI: kill */
+        BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
+        BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_openat, 0, 1),
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | EPERM),        /* openat -> EPERM */
+        BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),                /* everything else ok */
+    };
+    struct sock_fprog prog = { sizeof f / sizeof f[0], f };
+    prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);          /* required for unprivileged filters */
+    prctl(PR_SET_SECCOMP, SECCOMP_MODE_FILTER, &prog);
+
+    int fd = open("/etc/hostname", O_RDONLY);
+    printf("after:  open() -> %d  [%s]\n", fd, strerror(errno));
+    printf("after:  write() still works\n");
+    return 0;
+}
+```
+
+---
+
+what will it print?
+
+---
+
+### least privilege | **output**
+
+```
+$ gcc -O2 -o seccomp_deny_open seccomp_deny_open.c
+$ ./seccomp_deny_open
+before: open() -> 3
+after:  open() -> -1  [Operation not permitted]
+after:  write() still works
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>]</font>
+
+---
+
+### least privilege | **output**
+
+```
+$ gcc -O2 -o seccomp_deny_open seccomp_deny_open.c
+$ ./seccomp_deny_open
+before: open() -> 3
+after:  open() -> -1  [Operation not permitted]
+after:  write() still works
+```
+
+process gives up rights it **doesn't need**!
+
+<font size="6">[64-bit ARM <sc>Linux</sc>]</font>
+
+Note:
+- Run in a container that already has a seccomp filter installed, so strict mode (SECCOMP_MODE_STRICT) returns EINVAL there; the filter (BPF) mode stacks on top and works.
+- The filter checks the architecture first: syscall numbers differ per ABI, so a filter without the arch check can be bypassed.
+
+---
+
+[used by browsers, <scb>systemd</scb> services, containers...]
+
+---
+
+how do we write down **who** may do **what**?
+
+---
+
+### access control | **access matrix**
+
+<img src="./img/security/matrix.png" height="480">
+
+---
+
+### access control | **access matrix**
+
+<img src="./img/security/matrix.png" height="400">
+
+principal $P_i$ may perform $op$ on resource $R_j$ if
+
+$$op \in AM(P_i, R_j)$$
+
+---
+
+two separate questions...
+
+---
+
+### access matrix | **two questions**
+
+| | question |
+|---|---|
+| **mechanism** | **how** does reference monitor **enforce** the matrix? |
+
+---
+
+### access matrix | **two questions**
+
+| | question |
+|---|---|
+| **mechanism** | **how** does reference monitor **enforce** the matrix? |
+| **policy** | **how** do rights get **into** the matrix? |
+||
+
+---
+
+### access matrix | **mechanism** vs **policy**
+
+<img src="./img/security/mech_policy.png" height="460">
+
+---
+
+### access matrix | **mechanism** vs **policy**
+
+<img src="./img/security/mech_policy.png" height="460">
+
+goal &rarr; **general** mechanism, supports **many** policies
+
+[separating mechanism from policy &rarr; since early 1970s, _e.g._ [Hydra](https://dl.acm.org/doi/10.1145/361011.361069)]
+
+---
+
+first, the **mechanism**...
+
+---
+
+### three ways to **implement** the matrix
+
+1. global **table**
+
+---
+
+### three ways to **implement** the matrix
+
+1. global **table**
+2. access control **lists** [ACLs]
+
+---
+
+### three ways to **implement** the matrix
+
+1. global **table**
+2. access control **lists** [ACLs]
+3. **capabilities**
+
+---
+
+simplest &rarr; store the matrix as a **table**
+
+---
+
+### mechanism | **global table**
+
+- one big 2-D array &rarr; in memory and on disk
+
+---
+
+### mechanism | **global table**
+
+- one big 2-D array &rarr; in memory and on disk
+- check &rarr; look up $AM(P_i, R_j)$
+
+---
+
+### mechanism | **global table**
+
+- one big 2-D array &rarr; in memory and on disk
+- check &rarr; look up $AM(P_i, R_j)$
+- **simple** &rarr; economy of mechanism!
+
+---
+
+but...what's the **catch**?
+
+---
+
+### global table | **cons**
+
+$$size = |P| \times |R|$$
+
+[$|P|$ principals, $|R|$ resources]
+
+---
+
+### global table | **cons**
+
+$$size = |P| \times |R|$$
+
+[$|P|$ principals, $|R|$ resources]
+
+| | how many? |
+|---|---|
+| **principals** | users in SEAS? US citizens? every client of a server? |
+
+---
+
+### global table | **cons**
+
+$$size = |P| \times |R|$$
+
+[$|P|$ principals, $|R|$ resources]
+
+| | how many? |
+|---|---|
+| **principals** | users in SEAS? US citizens? every client of a server? |
+| **resources** | every file? every **page** of memory? |
+||
+
+---
+
+### global table | **cons**
+
+- **huge** &rarr; but mostly **empty** [sparse]
+
+---
+
+### global table | **cons**
+
+- **huge** &rarr; but mostly **empty** [sparse]
+- compress it &rarr; no longer **simple**
+
+---
+
+### global table | **cons**
+
+- **huge** &rarr; but mostly **empty** [sparse]
+- compress it &rarr; no longer **simple**
+- principals **change** all the time
+
+---
+
+### global table | **cons**
+
+- **huge** &rarr; but mostly **empty** [sparse]
+- compress it &rarr; no longer **simple**
+- principals **change** all the time
+    - <scb>fork()</scb> &rarr; add a row
+
+---
+
+### global table | **cons**
+
+- **huge** &rarr; but mostly **empty** [sparse]
+- compress it &rarr; no longer **simple**
+- principals **change** all the time
+    - <scb>fork()</scb> &rarr; add a row
+    - <scb>exit()</scb> &rarr; remove a row
+
+---
+
+so, store only the **non-empty** parts...
+
+---
+
+### mechanism | **access control lists** [ACLs]
+
+<img src="./img/security/matrix_acl.png" height="480">
+
+---
+
+### mechanism | **access control lists** [ACLs]
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_acl.png" height="260">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| ACL | **column** of matrix |
+
+</div>
+</div>
+
+---
+
+### mechanism | **access control lists** [ACLs]
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_acl.png" height="260">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| ACL | **column** of matrix |
+| stored | with each **resource** <br> [metadata, _e.g._ in inode] |
+
+</div>
+</div>
+
+---
+
+### mechanism | **access control lists** [ACLs]
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_acl.png" height="260">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| ACL | **column** of matrix |
+| stored | with each **resource** <br> [metadata, _e.g._ in inode] |
+| check | **every** access <br> is principal on the list? |
+||
+
+</div>
+</div>
+
+---
+
+ACLs on real systems?
+
+---
+
+### ACLs | **real systems**
+
+| system | ACLs |
+|---|---|
+| <sc>Windows</sc> | since <sc>NT</sc> [1993] &rarr; files, registry, processes... |
+
+---
+
+### ACLs | **real systems**
+
+| system | ACLs |
+|---|---|
+| <sc>Windows</sc> | since <sc>NT</sc> [1993] &rarr; files, registry, processes... |
+| <sc>Linux</sc> | owner/group/other **mode bits** + POSIX ACLs [since 2.6] |
+||
+
+Note:
+- Windows NT (1993) had per-object ACLs from the start; Linux got POSIX ACLs in 2.6 (2003). The lecture says Linux supported them for "a shorter period" -- correct.
+- Correction to the (machine-translated) transcript: capability tables usually describe VOLATILE, in-memory resources (open files, IPC endpoints), while ACLs are stored persistently with the resource (e.g. in inodes).
+
+---
+
+let's **try** POSIX ACLs on <sc>Linux</sc>
+
+---
+
+### ACLs | **example**
+
+```
+$ echo "A+ for everyone" > grades.txt
+$ chmod 600 grades.txt
+$ ls -l grades.txt
+-rw------- 1 root root 16 Nov 18 15:48 grades.txt
+$ runuser -u nobody -- cat grades.txt
+cat: grades.txt: Permission denied
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+---
+
+### ACLs | **example**
+
+```
+$ echo "A+ for everyone" > grades.txt
+$ chmod 600 grades.txt
+$ ls -l grades.txt
+-rw------- 1 root root 16 Nov 18 15:48 grades.txt
+$ runuser -u nobody -- cat grades.txt
+cat: grades.txt: Permission denied
+```
+
+only the **owner** may read &rarr; <scb>nobody</scb> **denied**
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+---
+
+### ACLs | **example**
+
+```
+$ setfacl -m u:nobody:r grades.txt
+$ getfacl grades.txt
+# file: grades.txt
+# owner: root
+# group: root
+user::rw-
+user:nobody:r--
+group::---
+mask::r--
+other::---
+$ ls -l grades.txt
+-rw-r-----+ 1 root root 16 Nov 18 15:48 grades.txt
+$ runuser -u nobody -- cat grades.txt
+A+ for everyone
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+---
+
+### ACLs | **example**
+
+```
+$ setfacl -m u:nobody:r grades.txt
+$ getfacl grades.txt
+# file: grades.txt
+# owner: root
+# group: root
+user::rw-
+user:nobody:r--
+group::---
+mask::r--
+other::---
+$ ls -l grades.txt
+-rw-r-----+ 1 root root 16 Nov 18 15:48 grades.txt
+$ runuser -u nobody -- cat grades.txt
+A+ for everyone
+```
+
+- add <scb>nobody</scb> to file's ACL &rarr; may **read**
+- <scb>+</scb> in <scb>ls -l</scb> &rarr; file **has** an ACL
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+---
+
+### ACLs | **example**
+
+```
+$ setfacl -x u:nobody grades.txt
+$ runuser -u nobody -- cat grades.txt
+cat: grades.txt: Permission denied
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+---
+
+### ACLs | **example**
+
+```
+$ setfacl -x u:nobody grades.txt
+$ runuser -u nobody -- cat grades.txt
+cat: grades.txt: Permission denied
+```
+
+remove from list &rarr; access **revoked**!
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, owner = <scb>root</scb>, <scb>nobody</scb> = another user]</font>
+
+Note:
+- Real session on this machine (overlay fs supports POSIX ACLs; tmpfs here did not). runuser runs cat as user nobody.
+
+---
+
+see [acl(5)](https://man7.org/linux/man-pages/man5/acl.5.html), [setfacl(1)](https://man7.org/linux/man-pages/man1/setfacl.1.html)
+
+---
+
+ACL &rarr; a **column** of the matrix...what about a **row**?
+
+---
+
+### mechanism | **capabilities**
+
+<img src="./img/security/matrix_cap.png" height="480">
+
+---
+
+### mechanism | **capabilities**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_cap.png" height="230">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| capability table | **row** of matrix <br> [stored with the **principal**] |
+
+</div>
+</div>
+
+---
+
+### mechanism | **capabilities**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_cap.png" height="230">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
+
+</div>
+</div>
+
+---
+
+### mechanism | **capabilities**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_cap.png" height="230">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
+| having it | **is** the right to access |
+
+</div>
+</div>
+
+---
+
+### mechanism | **capabilities**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 35% 65%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/matrix_cap.png" height="230">
+
+</div>
+
+<div>
+
+|||
+|---|---|
+| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
+| having it | **is** the right to access |
+| check | is the entry **there**? &rarr; **fast** |
+||
+
+</div>
+</div>
+
+---
+
+but...a principal could just **forge** a capability?
+
+---
+
+but...a principal could just **forge** a capability?
+
+capability tables &rarr; kept **inside** the reference monitor [kernel]
+
+- principals only hold **indices**
+
+---
+
+sound **familiar**?
+
+---
+
+file descriptors **<span style="background-color: darkred; color: white;">&nbsp; are &nbsp;</span>** capabilities!
+
+---
+
+### <sc>Unix</sc> | **file descriptors**
+
+| capabilities | <sc>Unix</sc> |
+|---|---|
+| capability table | per-process **fd table** |
+
+---
+
+### <sc>Unix</sc> | **file descriptors**
+
+| capabilities | <sc>Unix</sc> |
+|---|---|
+| capability table | per-process **fd table** |
+| capability | <scb>fd</scb> &rarr; small integer |
+
+---
+
+### <sc>Unix</sc> | **file descriptors**
+
+| capabilities | <sc>Unix</sc> |
+|---|---|
+| capability table | per-process **fd table** |
+| capability | <scb>fd</scb> &rarr; small integer |
+| rights | <scb>struct file</scb> &rarr; readable, writable |
+||
+
+---
+
+let's look at <scb>xv6</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>struct file</scb> [<scb>file.h</scb>]
+
+```C [4-5|7|12]
+struct file {
+  enum { FD_NONE, FD_PIPE, FD_INODE } type;
+  int ref; // reference count
+  char readable;
+  char writable;
+  struct pipe *pipe;
+  struct inode *ip;
+  uint off;
+};
+
+// in struct proc [proc.h]:
+struct file *ofile[NOFILE];  // Open files
+```
+
+---
+
+### <scb>xv6</scb> | <scb>struct file</scb> [<scb>file.h</scb>]
+
+```C
+struct file {
+  enum { FD_NONE, FD_PIPE, FD_INODE } type;
+  int ref; // reference count
+  char readable;
+  char writable;
+  struct pipe *pipe;
+  struct inode *ip;
+  uint off;
+};
+
+// in struct proc [proc.h]:
+struct file *ofile[NOFILE];  // Open files
+```
+
+---
+
+### <scb>xv6</scb> | <scb>sys_read()</scb> [<scb>sysfile.c</scb>]
+
+```C [1-2|11|27|29]
+// Fetch the nth word-sized system call argument as a file descriptor
+// and return both the descriptor and the corresponding struct file.
+static int
+argfd(int n, int *pfd, struct file **pf)
+{
+  int fd;
+  struct file *f;
+
+  if(argint(n, &fd) < 0)
+    return -1;
+  if(fd < 0 || fd >= NOFILE || (f=myproc()->ofile[fd]) == 0)
+    return -1;
+  if(pfd)
+    *pfd = fd;
+  if(pf)
+    *pf = f;
+  return 0;
+}
+
+int
+sys_read(void)
+{
+  struct file *f;
+  int n;
+  char *p;
+
+  if(argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
+    return -1;
+  return fileread(f, p, n);
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>sys_read()</scb> [<scb>sysfile.c</scb>]
+
+```C
+// Fetch the nth word-sized system call argument as a file descriptor
+// and return both the descriptor and the corresponding struct file.
+static int
+argfd(int n, int *pfd, struct file **pf)
+{
+  int fd;
+  struct file *f;
+
+  if(argint(n, &fd) < 0)
+    return -1;
+  if(fd < 0 || fd >= NOFILE || (f=myproc()->ofile[fd]) == 0)
+    return -1;
+  if(pfd)
+    *pfd = fd;
+  if(pf)
+    *pf = f;
+  return 0;
+}
+
+int
+sys_read(void)
+{
+  struct file *f;
+  int n;
+  char *p;
+
+  if(argfd(0, 0, &f) < 0 || argint(2, &n) < 0 || argptr(1, &p, n) < 0)
+    return -1;
+  return fileread(f, p, n);
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>fileread()</scb> [<scb>file.c</scb>]
+
+```C [6-7|8-9|10-16]
+int
+fileread(struct file *f, char *addr, int n)
+{
+  int r;
+
+  if(f->readable == 0)
+    return -1;
+  if(f->type == FD_PIPE)
+    return piperead(f->pipe, addr, n);
+  if(f->type == FD_INODE){
+    ilock(f->ip);
+    if((r = readi(f->ip, addr, f->off, n)) > 0)
+      f->off += r;
+    iunlock(f->ip);
+    return r;
+  }
+  panic("fileread");
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>fileread()</scb> [<scb>file.c</scb>]
+
+```C
+int
+fileread(struct file *f, char *addr, int n)
+{
+  int r;
+
+  if(f->readable == 0)
+    return -1;
+  if(f->type == FD_PIPE)
+    return piperead(f->pipe, addr, n);
+  if(f->type == FD_INODE){
+    ilock(f->ip);
+    if((r = readi(f->ip, addr, f->off, n)) > 0)
+      f->off += r;
+    iunlock(f->ip);
+    return r;
+  }
+  panic("fileread");
+}
+```
+
+---
+
+### <scb>xv6</scb> | **capability check**
+
+<scb>read(fd, ...)</scb>:
+
+1. <scb>argfd()</scb> &rarr; is <scb>ofile[fd]</scb> there?
+
+---
+
+### <scb>xv6</scb> | **capability check**
+
+<scb>read(fd, ...)</scb>:
+
+1. <scb>argfd()</scb> &rarr; is <scb>ofile[fd]</scb> there?
+2. <scb>fileread()</scb> &rarr; is it **readable**?
+
+---
+
+### <scb>xv6</scb> | **capability check**
+
+<scb>read(fd, ...)</scb>:
+
+1. <scb>argfd()</scb> &rarr; is <scb>ofile[fd]</scb> there?
+2. <scb>fileread()</scb> &rarr; is it **readable**?
+
+no path, no user, no ACL &rarr; just an **index**!
+
+---
+
+an example from **everyday** life...
+
+---
+
+### example | **DC &rarr; NYC buses**
+
+| company | to board | staff/bus |
+|---|---|---|
+| BoltBus | show a **ticket** <br> [no name needed] | **one** |
+
+---
+
+### example | **DC &rarr; NYC buses**
+
+| company | to board | staff/bus |
+|---|---|---|
+| BoltBus | show a **ticket** <br> [no name needed] | **one** |
+| DC2NY | name on passenger **list** <br> [checked at the door] | **two** |
+||
+
+---
+
+which one is an **ACL**...and which a **capability**?
+
+---
+
+### example | **DC &rarr; NYC buses**
+
+| company | to board | staff/bus | mechanism? |
+|---|---|---|---|
+| BoltBus | show a **ticket** <br> [no name needed] | **one** | |
+| DC2NY | name on passenger **list** <br> [checked at the door] | **two** | |
+
+---
+
+### example | **DC &rarr; NYC buses**
+
+| company | to board | staff/bus | mechanism? |
+|---|---|---|---|
+| BoltBus | show a **ticket** <br> [no name needed] | **one** | **<span style="background-color: #2f6b9a; color: white;">&nbsp; capability &nbsp;</span>** |
+| DC2NY | name on passenger **list** <br> [checked at the door] | **two** | |
+
+---
+
+### example | **DC &rarr; NYC buses**
+
+| company | to board | staff/bus | mechanism? |
+|---|---|---|---|
+| BoltBus | show a **ticket** <br> [no name needed] | **one** | **<span style="background-color: #2f6b9a; color: white;">&nbsp; capability &nbsp;</span>** |
+| DC2NY | name on passenger **list** <br> [checked at the door] | **two** | **<span style="background-color: darkred; color: white;">&nbsp; ACL &nbsp;</span>** |
+||
+
+---
+
+checking a **list** &rarr; costs an extra **employee**!
+
+Note:
+- BoltBus (Greyhound/Peter Pan) ended service in 2021; DC2NY also no longer operates (exact date not verified).
+
+---
+
+ACLs vs capabilities &rarr; how do they **compare**?
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list | is entry there? |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list | copy cap to other table |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+| **revoke** <br> [take rights back] | remove from list | find **all** copies |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+| **revoke** <br> [take rights back] | remove from list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | find **all** copies &rarr; **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+| **revoke** <br> [take rights back] | remove from list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | find **all** copies &rarr; **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+| **audit** <br> [what can P access?] | scan **every** resource | read P's table |
+
+---
+
+### ACLs vs capabilities
+
+| operation | ACLs | capabilities |
+|---|---|---|
+| **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+| **revoke** <br> [take rights back] | remove from list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | find **all** copies &rarr; **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+| **audit** <br> [what can P access?] | scan **every** resource &rarr; **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** | read P's table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+||
+
+---
+
+why is revocation **hard** for capabilities?
+
+---
+
+### capabilities | **revocation**
+
+capabilities get **delegated**...and delegated **again**
+
+<img src="./img/security/delegate_1.png" height="520">
+
+---
+
+### capabilities | **revocation**
+
+capabilities get **delegated**...and delegated **again**
+
+<img src="./img/security/delegate_2.png" height="520">
+
+---
+
+**no** perfect mechanism &rarr; each has **tradeoffs**
+
+---
+
+**no** perfect mechanism &rarr; each has **tradeoffs**
+
+often used **together**!
+
+---
+
+### complementary | **concert wristband**
+
+---
+
+### complementary | **concert wristband**
+
+1. at the **door** &rarr; check ID, age
+
+---
+
+### complementary | **concert wristband**
+
+1. at the **door** &rarr; check ID, age
+    - expensive, like an **ACL**
+
+---
+
+### complementary | **concert wristband**
+
+1. at the **door** &rarr; check ID, age
+    - expensive, like an **ACL**
+2. get a **wristband**
+
+---
+
+### complementary | **concert wristband**
+
+1. at the **door** &rarr; check ID, age
+    - expensive, like an **ACL**
+2. get a **wristband**
+3. at the **bar** &rarr; just look at the wristband
+
+---
+
+### complementary | **concert wristband**
+
+1. at the **door** &rarr; check ID, age
+    - expensive, like an **ACL**
+2. get a **wristband**
+3. at the **bar** &rarr; just look at the wristband
+    - cheap, like a **capability**
+
+---
+
+pay the expensive check **once**, at a quiet time!
+
+---
+
+same idea in **every** <sc>Unix</sc> kernel...
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+<img src="./img/security/open_path_1.png" height="600">
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+<img src="./img/security/open_path_2.png" height="600">
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+| call | mechanism | cost |
+|---|---|---|
+| <scb>open(path)</scb> | **ACL** check at every directory | |
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+| call | mechanism | cost |
+|---|---|---|
+| <scb>open(path)</scb> | **ACL** check at every directory | **<span style="background-color: darkred; color: white;">&nbsp; expensive &nbsp;</span>** |
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+| call | mechanism | cost |
+|---|---|---|
+| <scb>open(path)</scb> | **ACL** check at every directory | **<span style="background-color: darkred; color: white;">&nbsp; expensive &nbsp;</span>** |
+| <scb>read(fd)</scb> | **capability** &rarr; fd table index | |
+
+---
+
+### ACLs + capabilities | <scb>open()</scb> vs <scb>read()</scb>
+
+| call | mechanism | cost |
+|---|---|---|
+| <scb>open(path)</scb> | **ACL** check at every directory | **<span style="background-color: darkred; color: white;">&nbsp; expensive &nbsp;</span>** |
+| <scb>read(fd)</scb> | **capability** &rarr; fd table index | **<span style="background-color: green; color: white;">&nbsp; cheap &nbsp;</span>** |
+||
+
+---
+
+so, if an fd is a capability...
+
+---
+
+so, if an fd is a capability...
+
+- open a file
+- then owner **removes** all permissions [<scb>chmod 000</scb>]
+
+---
+
+so, if an fd is a capability...
+
+- open a file
+- then owner **removes** all permissions [<scb>chmod 000</scb>]
+
+can we still **read** through the old fd?
+
+---
+
+### example | **fd as capability** [<scb>fd_capability.c</scb>]
+
+```C [1|14-17|19|22-23|27]
+/* an open file descriptor is a capability: chmod (the ACL) is checked at open(), not at read() */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main(void) {
+    const char *p = "/tmp/cap_demo.txt";
+    int w = open(p, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    write(w, "hello, capability\n", 18);
+    close(w);
+    if (getuid() == 0) {                    /* root bypasses permission checks: become an ordinary user */
+        chown(p, 65534, 65534);
+        setgid(65534); setuid(65534);       /* nobody */
+    }
+
+    int fd = open(p, O_RDONLY);             /* ACL check happens HERE */
+    printf("open #1      -> fd %d\n", fd);
+
+    chmod(p, 0000);                         /* owner removes all permissions */
+    int fd2 = open(p, O_RDONLY);
+    printf("open #2      -> %d  [%s]\n", fd2, fd2 < 0 ? strerror(errno) : "ok");
+
+    char buf[64] = {0};
+    ssize_t n = read(fd, buf, sizeof buf - 1);   /* no check: fd already grants access */
+    printf("read(fd #1)  -> %zd bytes: %s", n, buf);
+    return 0;
+}
+```
+
+---
+
+### example | **fd as capability** [<scb>fd_capability.c</scb>]
+
+```C
+/* an open file descriptor is a capability: chmod (the ACL) is checked at open(), not at read() */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+int main(void) {
+    const char *p = "/tmp/cap_demo.txt";
+    int w = open(p, O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    write(w, "hello, capability\n", 18);
+    close(w);
+    if (getuid() == 0) {                    /* root bypasses permission checks: become an ordinary user */
+        chown(p, 65534, 65534);
+        setgid(65534); setuid(65534);       /* nobody */
+    }
+
+    int fd = open(p, O_RDONLY);             /* ACL check happens HERE */
+    printf("open #1      -> fd %d\n", fd);
+
+    chmod(p, 0000);                         /* owner removes all permissions */
+    int fd2 = open(p, O_RDONLY);
+    printf("open #2      -> %d  [%s]\n", fd2, fd2 < 0 ? strerror(errno) : "ok");
+
+    char buf[64] = {0};
+    ssize_t n = read(fd, buf, sizeof buf - 1);   /* no check: fd already grants access */
+    printf("read(fd #1)  -> %zd bytes: %s", n, buf);
+    return 0;
+}
+```
+
+---
+
+### example | **fd as capability** | **output**
+
+```
+$ gcc -O2 -o fd_capability fd_capability.c
+$ ./fd_capability
+open #1      -> fd 3
+open #2      -> -1  [Permission denied]
+read(fd #1)  -> 18 bytes: hello, capability
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, runs as <scb>nobody</scb>]</font>
+
+---
+
+### example | **fd as capability** | **output**
+
+```
+$ ./fd_capability
+open #1      -> fd 3
+open #2      -> -1  [Permission denied]
+read(fd #1)  -> 18 bytes: hello, capability
+```
+
+- **new** <scb>open()</scb> &rarr; ACL check &rarr; **denied**
+
+---
+
+### example | **fd as capability** | **output**
+
+```
+$ ./fd_capability
+open #1      -> fd 3
+open #2      -> -1  [Permission denied]
+read(fd #1)  -> 18 bytes: hello, capability
+```
+
+- **new** <scb>open()</scb> &rarr; ACL check &rarr; **denied**
+- **old** fd &rarr; still reads!
+
+---
+
+permissions checked at <scb>open()</scb> **only** &rarr; **<span style="background-color: darkred; color: white;">&nbsp; revocation &nbsp;</span>** doesn't reach open fds!
+
+Note:
+- Linux/POSIX: permission checks happen at open(); later read()/write() only check the mode the fd was opened with. Revoking the ACL does not affect already-open fds -- this is the capability revocation problem in practice.
+- The program runs as root, so it first drops to uid 65534 (nobody); root would bypass the permission check entirely.
+
+---
+
+capabilities can be **delegated**...can fds?
+
+---
+
+capabilities can be **delegated**...can fds?
+
+## **yes!**
+
+---
+
+### example | **delegation**
+
+- <sc>Unix</sc> domain socket &rarr; send an **open fd** [<scb>SCM_RIGHTS</scb>]
+
+---
+
+### example | **delegation**
+
+- <sc>Unix</sc> domain socket &rarr; send an **open fd** [<scb>SCM_RIGHTS</scb>]
+- receiver gets a **new** fd &rarr; same <scb>struct file</scb>
+
+---
+
+### example | **delegation**
+
+- <sc>Unix</sc> domain socket &rarr; send an **open fd** [<scb>SCM_RIGHTS</scb>]
+- receiver gets a **new** fd &rarr; same <scb>struct file</scb>
+- **no** ACL check for the receiver!
+
+---
+
+### example | **delegation** [<scb>fd_delegate.c</scb>]
+
+```C [1|10-19|21-28|39-42|43-46|49-52]
+/* delegation: a process that may NOT open a file receives an open fd (capability) over a socket */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static void send_fd(int sock, int fd) {
+    char c = 'x';
+    struct iovec iov = { &c, 1 };
+    char ctl[CMSG_SPACE(sizeof(int))] = {0};
+    struct msghdr m = { .msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl, .msg_controllen = sizeof ctl };
+    struct cmsghdr *cm = CMSG_FIRSTHDR(&m);
+    cm->cmsg_level = SOL_SOCKET; cm->cmsg_type = SCM_RIGHTS; cm->cmsg_len = CMSG_LEN(sizeof(int));
+    memcpy(CMSG_DATA(cm), &fd, sizeof(int));
+    sendmsg(sock, &m, 0);
+}
+
+static int recv_fd(int sock) {
+    char c, ctl[CMSG_SPACE(sizeof(int))];
+    struct iovec iov = { &c, 1 };
+    struct msghdr m = { .msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl, .msg_controllen = sizeof ctl };
+    int fd = -1;
+    if (recvmsg(sock, &m, 0) > 0) memcpy(&fd, CMSG_DATA(CMSG_FIRSTHDR(&m)), sizeof(int));
+    return fd;
+}
+
+int main(void) {
+    setvbuf(stdout, NULL, _IONBF, 0);                          /* keep output in order */
+    const char *p = "/tmp/secret.txt";
+    int w = open(p, O_CREAT | O_TRUNC | O_WRONLY, 0600);       /* owner (root) only */
+    write(w, "only root may open this\n", 24);
+    close(w);
+
+    int sv[2];
+    socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+    if (fork() == 0) {                                         /* child: unprivileged */
+        setgid(65534); setuid(65534);
+        int fd = open(p, O_RDONLY);
+        printf("child  open()      -> %d  [%s]\n", fd, fd < 0 ? strerror(errno) : "ok");
+        fd = recv_fd(sv[1]);                                   /* wait for the capability */
+        char buf[64] = {0};
+        ssize_t n = read(fd, buf, sizeof buf - 1);
+        printf("child  read(fd %d) -> %zd bytes: %s", fd, n, buf);
+        return 0;
+    }
+    int fd = open(p, O_RDONLY);                                /* parent passes the ACL check */
+    sleep(1);
+    printf("parent open()      -> fd %d, sending it to child\n", fd);
+    send_fd(sv[0], fd);                                        /* delegate! */
+    wait(NULL);
+    return 0;
+}
+```
+
+---
+
+### example | **delegation** [<scb>fd_delegate.c</scb>]
+
+```C
+/* delegation: a process that may NOT open a file receives an open fd (capability) over a socket */
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static void send_fd(int sock, int fd) {
+    char c = 'x';
+    struct iovec iov = { &c, 1 };
+    char ctl[CMSG_SPACE(sizeof(int))] = {0};
+    struct msghdr m = { .msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl, .msg_controllen = sizeof ctl };
+    struct cmsghdr *cm = CMSG_FIRSTHDR(&m);
+    cm->cmsg_level = SOL_SOCKET; cm->cmsg_type = SCM_RIGHTS; cm->cmsg_len = CMSG_LEN(sizeof(int));
+    memcpy(CMSG_DATA(cm), &fd, sizeof(int));
+    sendmsg(sock, &m, 0);
+}
+
+static int recv_fd(int sock) {
+    char c, ctl[CMSG_SPACE(sizeof(int))];
+    struct iovec iov = { &c, 1 };
+    struct msghdr m = { .msg_iov = &iov, .msg_iovlen = 1, .msg_control = ctl, .msg_controllen = sizeof ctl };
+    int fd = -1;
+    if (recvmsg(sock, &m, 0) > 0) memcpy(&fd, CMSG_DATA(CMSG_FIRSTHDR(&m)), sizeof(int));
+    return fd;
+}
+
+int main(void) {
+    setvbuf(stdout, NULL, _IONBF, 0);                          /* keep output in order */
+    const char *p = "/tmp/secret.txt";
+    int w = open(p, O_CREAT | O_TRUNC | O_WRONLY, 0600);       /* owner (root) only */
+    write(w, "only root may open this\n", 24);
+    close(w);
+
+    int sv[2];
+    socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+    if (fork() == 0) {                                         /* child: unprivileged */
+        setgid(65534); setuid(65534);
+        int fd = open(p, O_RDONLY);
+        printf("child  open()      -> %d  [%s]\n", fd, fd < 0 ? strerror(errno) : "ok");
+        fd = recv_fd(sv[1]);                                   /* wait for the capability */
+        char buf[64] = {0};
+        ssize_t n = read(fd, buf, sizeof buf - 1);
+        printf("child  read(fd %d) -> %zd bytes: %s", fd, n, buf);
+        return 0;
+    }
+    int fd = open(p, O_RDONLY);                                /* parent passes the ACL check */
+    sleep(1);
+    printf("parent open()      -> fd %d, sending it to child\n", fd);
+    send_fd(sv[0], fd);                                        /* delegate! */
+    wait(NULL);
+    return 0;
+}
+```
+
+---
+
+what will the child print?
+
+---
+
+### example | **delegation** | **output**
+
+```
+$ gcc -O2 -o fd_delegate fd_delegate.c
+$ ./fd_delegate
+child  open()      -> -1  [Permission denied]
+parent open()      -> fd 5, sending it to child
+child  read(fd 5) -> 24 bytes: only root may open this
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>; parent = <scb>root</scb>, child = <scb>nobody</scb>]</font>
+
+---
+
+### example | **delegation** | **output**
+
+```
+$ ./fd_delegate
+child  open()      -> -1  [Permission denied]
+parent open()      -> fd 5, sending it to child
+child  read(fd 5) -> 24 bytes: only root may open this
+```
+
+child **can't** open the file...but **can** read it through the delegated fd!
+
+Note:
+- SCM_RIGHTS duplicates the sender's struct file reference into the receiver's fd table (like dup() across processes). Output order is forced with sleep(1) + unbuffered stdout.
+
+---
+
+see [unix(7)](https://man7.org/linux/man-pages/man7/unix.7.html) &rarr; <scb>SCM_RIGHTS</scb>
+
+---
+
+so far &rarr; **mechanisms**
+
+now &rarr; **policy**: who **should** get which rights?
+
+---
+
+### policies | **information flow**
+
+---
+
+### policies | **information flow**
+
+if data could go **everywhere** the permissions allow...
+
+---
+
+### policies | **information flow**
+
+if data could go **everywhere** the permissions allow...
+
+...does anyone see it who **shouldn't**?
+
+---
+
+### information flow | **example**
+
+assume:
+
+- my password is written on my **desk**
+
+---
+
+### information flow | **example**
+
+assume:
+
+- my password is written on my **desk**
+- the TA has a **key** to my office
+
+---
+
+### information flow | **example**
+
+assume:
+
+- my password is written on my **desk**
+- the TA has a **key** to my office
+- dept. admin has access to the TA's **desk**
+
+---
+
+### information flow | **example**
+
+<img src="./img/security/infoflow_1.png" height="380">
+
+---
+
+### information flow | **example**
+
+<img src="./img/security/infoflow_2.png" height="380">
+
+---
+
+### information flow | **example**
+
+<img src="./img/security/infoflow_3.png" height="380">
+
+---
+
+can a **policy** make this flow **impossible**?
+
+---
+
+**<span style="background-color: darkred; color: white;">&nbsp; Bell-LaPadula &nbsp;</span>** [1973]
+
+---
+
+### Bell-LaPadula | **levels**
+
+- classify principals **and** resources into **levels**
+
+---
+
+### Bell-LaPadula | **levels**
+
+- classify principals **and** resources into **levels**
+    - _e.g._ unclassified, confidential, secret, top secret
+
+---
+
+### Bell-LaPadula | **levels**
+
+- classify principals **and** resources into **levels**
+    - _e.g._ unclassified, confidential, secret, top secret
+- $C(x)$ &rarr; classification level of $x$
+
+---
+
+### Bell-LaPadula | **levels**
+
+- classify principals **and** resources into **levels**
+    - _e.g._ unclassified, confidential, secret, top secret
+- $C(x)$ &rarr; classification level of $x$
+- question &rarr; how may information **flow** between levels?
+
+---
+
+### Bell-LaPadula | **two rules**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/blp_1.png" height="330">
+
+</div>
+
+<div>
+
+**simple security property**
+
+user $u$ may **read** resource $x$ if
+
+$$C(x) \le C(u)$$
+
+</div>
+</div>
+
+---
+
+### Bell-LaPadula | **two rules**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/blp_1.png" height="330">
+
+</div>
+
+<div>
+
+**simple security property**
+
+user $u$ may **read** resource $x$ if
+
+$$C(x) \le C(u)$$
+
+&rarr; read **down** [no read up]
+
+</div>
+</div>
+
+---
+
+### Bell-LaPadula | **two rules**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/blp_2.png" height="330">
+
+</div>
+
+<div>
+
+**\*-property** [star]
+
+principal that read $x$ may **write** $y$ if
+
+$$C(x) \le C(y)$$
+
+</div>
+</div>
+
+---
+
+### Bell-LaPadula | **two rules**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/blp_2.png" height="330">
+
+</div>
+
+<div>
+
+**\*-property** [star]
+
+principal that read $x$ may **write** $y$ if
+
+$$C(x) \le C(y)$$
+
+&rarr; write **up** [no write down]
+
+</div>
+</div>
+
+Note:
+- Bell & LaPadula, MITRE technical report, 1973. The slide's *-property is the usual "no write down": a subject that has read x may write y only if C(x) <= C(y), so secrets can't leak into lower levels.
+- BLP protects confidentiality only; Biba (1977) is its integrity dual (no read down, no write up).
+
+---
+
+### Bell-LaPadula | **intuition**
+
+| rule | example |
+|---|---|
+| read **down** | president reads the **news** |
+
+---
+
+### Bell-LaPadula | **intuition**
+
+| rule | example |
+|---|---|
+| read **down** | president reads the **news** |
+| write **up** | any citizen writes a letter **to** the president |
+||
+
+---
+
+information flows **up**...**<span style="background-color: darkred; color: white;">&nbsp; never down &nbsp;</span>**!
+
+---
+
+### Bell-LaPadula | **this course**
+
+---
+
+### Bell-LaPadula | **this course**
+
+| level | principals | resources |
+|---|---|---|
+| <scb>3</scb> | instructor | class feedback, grade questions, final grades |
+
+---
+
+### Bell-LaPadula | **this course**
+
+| level | principals | resources |
+|---|---|---|
+| <scb>3</scb> | instructor | class feedback, grade questions, final grades |
+| <scb>2</scb> | grader | grade sheet, autograding, submissions |
+
+---
+
+### Bell-LaPadula | **this course**
+
+| level | principals | resources |
+|---|---|---|
+| <scb>3</scb> | instructor | class feedback, grade questions, final grades |
+| <scb>2</scb> | grader | grade sheet, autograding, submissions |
+| <scb>1</scb> | TAs, UTAs | class list |
+
+---
+
+### Bell-LaPadula | **this course**
+
+| level | principals | resources |
+|---|---|---|
+| <scb>3</scb> | instructor | class feedback, grade questions, final grades |
+| <scb>2</scb> | grader | grade sheet, autograding, submissions |
+| <scb>1</scb> | TAs, UTAs | class list |
+| <scb>0</scb> | students [aspiring OS hackers] | lectures, labs, homeworks |
+||
+
+---
+
+### Bell-LaPadula | **this course**
+
+- **everyone** reads lectures, labs [read down]
+
+---
+
+### Bell-LaPadula | **this course**
+
+- **everyone** reads lectures, labs [read down]
+- students **submit** work [write up]
+
+---
+
+### Bell-LaPadula | **this course**
+
+- **everyone** reads lectures, labs [read down]
+- students **submit** work [write up]
+- grades **never** flow to other students!
+
+[not strictly Bell-LaPadula...but the same idea]
+
+Note:
+- In the original slide the top row is labelled with the original instructor's name; here it is "instructor".
+
+---
+
+but...Bell-LaPadula only protects **secrecy** [confidentiality]
+
+---
+
+### policies | **confidentiality** vs **integrity**
+
+| model | protects | rules |
+|---|---|---|
+| **Bell-LaPadula** [1973] | confidentiality | read down, write up |
+
+---
+
+### policies | **confidentiality** vs **integrity**
+
+| model | protects | rules |
+|---|---|---|
+| **Bell-LaPadula** [1973] | confidentiality | read down, write up |
+| **Biba** [1977] | integrity | read up, write down |
+||
+
+---
+
+[more policies &rarr; role-based access control [<sc>RBAC</sc>] &rarr; see **additional topics** at the end]
+
+---
+
+so, how do we **build** a secure OS?
+
+---
+
+### secure OSes
+
+- must ensure **integrity** of the reference monitor
+
+---
+
+### secure OSes
+
+- must ensure **integrity** of the reference monitor
+- must be implemented **somewhere** &rarr; the **kernel**
+
+---
+
+### secure OSes
+
+- must ensure **integrity** of the reference monitor
+- must be implemented **somewhere** &rarr; the **kernel**
+    - dual mode protects it from processes
+
+---
+
+but...what's the **catch**?
+
+---
+
+### secure OSes | **trusted computing base**
+
+<img src="./img/security/tcb_1.png" height="560">
+
+---
+
+### secure OSes | **trusted computing base**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/tcb_1.png" height="300">
+
+</div>
+
+<div>
+
+**<span style="background-color: darkred; color: white;">&nbsp; trusted computing base &nbsp;</span>** [TCB]
+
+- **all** code that must be correct
+- for the reference monitor to be correct
+
+</div>
+</div>
+
+---
+
+### secure OSes | **trusted computing base**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/tcb_1.png" height="300">
+
+</div>
+
+<div>
+
+**<span style="background-color: darkred; color: white;">&nbsp; trusted computing base &nbsp;</span>** [TCB]
+
+- **all** code that must be correct
+- for the reference monitor to be correct
+- monolithic kernel &rarr; **whole** kernel
+    - + hardware, firmware
+
+</div>
+</div>
+
+Note:
+- The ODP says "Trusted Code Base"; the standard term is Trusted COMPUTING Base -- it includes hardware and firmware, not just kernel code (the lecture mentions this).
+
+---
+
+one kernel bug &rarr; privilege escalation &rarr; reference monitor **bypassed**!
+
+---
+
+so, how do we make the TCB **smaller**?
+
+---
+
+economy of mechanism &rarr; **microkernels**!
+
+---
+
+### secure OSes | **microkernels**
+
+<img src="./img/security/tcb_2.png" height="560">
+
+---
+
+### secure OSes | **microkernels**
+
+- kernel &rarr; only **IPC** + **capabilities**
+
+---
+
+### secure OSes | **microkernels**
+
+- kernel &rarr; only **IPC** + **capabilities**
+    - kernel **is** the reference monitor
+
+---
+
+### secure OSes | **microkernels**
+
+- kernel &rarr; only **IPC** + **capabilities**
+    - kernel **is** the reference monitor
+- _e.g._ [seL4](https://sel4.systems) &rarr; capability-based, **formally verified**
+
+Note:
+- seL4: capability-based microkernel with a machine-checked proof of functional correctness (Klein et al., SOSP 2009).
+- Intel SGX: hardware enclaves (2015, Skylake); deprecated on client CPUs since 2021 but still on Xeon servers.
+
+---
+
+[hardware TCBs too &rarr; _e.g._ Intel SGX enclaves]
+
+---
+
+what about <scb>xv6</scb>?
+
+---
+
+### <scb>xv6</scb> | <scb>struct dinode</scb> [<scb>fs.h</scb>]
+
+```C [3-8]
+// On-disk inode structure
+struct dinode {
+  short type;           // File type
+  short major;          // Major device number (T_DEV only)
+  short minor;          // Minor device number (T_DEV only)
+  short nlink;          // Number of links to inode in file system
+  uint size;            // Size of file (bytes)
+  uint addrs[NDIRECT+1];   // Data block addresses
+};
+```
+
+---
+
+### <scb>xv6</scb> | <scb>struct dinode</scb> [<scb>fs.h</scb>]
+
+```C
+// On-disk inode structure
+struct dinode {
+  short type;           // File type
+  short major;          // Major device number (T_DEV only)
+  short minor;          // Minor device number (T_DEV only)
+  short nlink;          // Number of links to inode in file system
+  uint size;            // Size of file (bytes)
+  uint addrs[NDIRECT+1];   // Data block addresses
+};
+```
+
+---
+
+### <scb>xv6</scb> | **access control?**
+
+- **no** owner, **no** mode bits &rarr; no ACLs
+
+---
+
+### <scb>xv6</scb> | **access control?**
+
+- **no** owner, **no** mode bits &rarr; no ACLs
+- **no** users &rarr; one principal
+
+---
+
+### <scb>xv6</scb> | **access control?**
+
+- **no** owner, **no** mode bits &rarr; no ACLs
+- **no** users &rarr; one principal
+- **any** process &rarr; may open **any** file!
+
+Note:
+- x86 xv6 has no user ids and no permission bits: sys_open only refuses to open a directory for writing.
+
+---
+
+but the kernel still **protects itself**...
+
+---
+
+### <scb>xv6</scb> | <scb>argptr()</scb> [<scb>syscall.c</scb>]
+
+```C [1-3|12-13|14]
+// Fetch the nth word-sized system call argument as a pointer
+// to a block of memory of size bytes.  Check that the pointer
+// lies within the process address space.
+int
+argptr(int n, char **pp, int size)
+{
+  int i;
+  struct proc *curproc = myproc();
+ 
+  if(argint(n, &i) < 0)
+    return -1;
+  if(size < 0 || (uint)i >= curproc->sz || (uint)i+size > curproc->sz)
+    return -1;
+  *pp = (char*)i;
+  return 0;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>argptr()</scb> [<scb>syscall.c</scb>]
+
+```C
+// Fetch the nth word-sized system call argument as a pointer
+// to a block of memory of size bytes.  Check that the pointer
+// lies within the process address space.
+int
+argptr(int n, char **pp, int size)
+{
+  int i;
+  struct proc *curproc = myproc();
+ 
+  if(argint(n, &i) < 0)
+    return -1;
+  if(size < 0 || (uint)i >= curproc->sz || (uint)i+size > curproc->sz)
+    return -1;
+  *pp = (char*)i;
+  return 0;
+}
+```
+
+---
+
+user pointer &rarr; must lie **inside** the process &rarr; else kernel would read/write **anywhere**!
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+| **access matrix** | principals &times; resources &rarr; rights |
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+| **access matrix** | principals &times; resources &rarr; rights |
+| **ACLs** | matrix **column** <br> easy revoke, slow check |
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+| **access matrix** | principals &times; resources &rarr; rights |
+| **ACLs** | matrix **column** <br> easy revoke, slow check |
+| **capabilities** | matrix **row** <br> fast check, easy delegate, hard revoke |
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+| **access matrix** | principals &times; resources &rarr; rights |
+| **ACLs** | matrix **column** <br> easy revoke, slow check |
+| **capabilities** | matrix **row** <br> fast check, easy delegate, hard revoke |
+| **policies** | Bell-LaPadula &rarr; read down, write up |
+
+---
+
+### protection and security | **summary**
+
+| topic | details |
+|---|---|
+| **reference monitor** | checks **every** access <br> trusted, simple, protected |
+| **access matrix** | principals &times; resources &rarr; rights |
+| **ACLs** | matrix **column** <br> easy revoke, slow check |
+| **capabilities** | matrix **row** <br> fast check, easy delegate, hard revoke |
+| **policies** | Bell-LaPadula &rarr; read down, write up |
+| **TCB** | keep it **small** &rarr; microkernels |
+||
+
+---
+
+security &rarr; a **cross-cutting** design challenge!
+
+---
+
+### OS **retrospective**
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+    - virtualize names, resources &rarr; hide/control the implementation
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+    - virtualize names, resources &rarr; hide/control the implementation
+2. **resource management** &rarr; know the resources underneath
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+    - virtualize names, resources &rarr; hide/control the implementation
+2. **resource management** &rarr; know the resources underneath
+3. **concurrency**/**parallelism** &rarr; necessary tradeoffs for efficiency
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+    - virtualize names, resources &rarr; hide/control the implementation
+2. **resource management** &rarr; know the resources underneath
+3. **concurrency**/**parallelism** &rarr; necessary tradeoffs for efficiency
+4. **under the hood** &rarr; complex, maybe frightening...
+
+---
+
+### OS **retrospective**
+
+1. **abstraction** &rarr; care in the APIs you give your clients
+    - virtualize names, resources &rarr; hide/control the implementation
+2. **resource management** &rarr; know the resources underneath
+3. **concurrency**/**parallelism** &rarr; necessary tradeoffs for efficiency
+4. **under the hood** &rarr; complex, maybe frightening...
+    - but just **code** that can be understood and changed!
+
+---
+
+## additional **topics**
+
+---
+
+### additional **topics**
+
+1. role-based access control [<sc>RBAC</sc>]
+
+---
+
+### additional **topics**
+
+1. role-based access control [<sc>RBAC</sc>]
+2. questions to think about
+
+---
+
+ACLs at **scale**?
+
+---
+
+ACLs at **scale**?
+
+- **1000s** of users, **1000s** of files
+
+---
+
+ACLs at **scale**?
+
+- **1000s** of users, **1000s** of files
+- someone **changes jobs** &rarr; fix **every** ACL?
+
+---
+
+idea &rarr; give permissions to **roles**, not users!
+
+---
+
+### RBAC | **definitions**
+
+|||
+|---|---|
+| **role** | set of users <br> [_e.g._ "TA"] |
+
+---
+
+### RBAC | **definitions**
+
+|||
+|---|---|
+| **role** | set of users <br> [_e.g._ "TA"] |
+| **permission** | operation on a resource <br> [_e.g._ write grades] |
+
+---
+
+### RBAC | **definitions**
+
+|||
+|---|---|
+| **role** | set of users <br> [_e.g._ "TA"] |
+| **permission** | operation on a resource <br> [_e.g._ write grades] |
+| **user** | gets **all** permissions of their roles |
+||
+
+---
+
+### RBAC | **users &rarr; roles**
+
+<img src="./img/security/rbac_model_1.png" height="560">
+
+---
+
+### RBAC | **roles &rarr; permissions**
+
+<img src="./img/security/rbac_model_2.png" height="560">
+
+---
+
+### RBAC | **sessions**
+
+<img src="./img/security/rbac_model_3.png" height="560">
+
+---
+
+### RBAC | **sessions**
+
+<img src="./img/security/rbac_model_3.png" height="440">
+
+user activates a **subset** of roles &rarr; least privilege!
+
+---
+
+### RBAC | **role hierarchy**
+
+<img src="./img/security/rbac_hier_1.png" height="560">
+
+---
+
+### RBAC | **role hierarchy**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/rbac_hier_2.png" height="420">
+
+</div>
+
+<div>
+
+- roles &rarr; **partial order**
+
+</div>
+</div>
+
+---
+
+### RBAC | **role hierarchy**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/rbac_hier_2.png" height="420">
+
+</div>
+
+<div>
+
+- roles &rarr; **partial order**
+- role gets permissions of **all** roles below
+
+</div>
+</div>
+
+---
+
+### RBAC | **role hierarchy**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/security/rbac_hier_2.png" height="420">
+
+</div>
+
+<div>
+
+- roles &rarr; **partial order**
+- role gets permissions of **all** roles below
+- each level lists only **new** permissions
+
+</div>
+</div>
+
+---
+
+### RBAC | **separation of duty**
+
+- some roles **must not** be combined
+    - _e.g._ "submit expense" + "approve expense"
+
+---
+
+### RBAC | **separation of duty**
+
+- some roles **must not** be combined
+    - _e.g._ "submit expense" + "approve expense"
+- **static** &rarr; never **assigned** together
+
+---
+
+### RBAC | **separation of duty**
+
+- some roles **must not** be combined
+    - _e.g._ "submit expense" + "approve expense"
+- **static** &rarr; never **assigned** together
+- **dynamic** &rarr; never **active** in same session
+
+---
+
+roles &rarr; match **natural** concepts of an organization
+
+[_e.g._ student, TA, faculty, admin]
+
+---
+
+so, how does RBAC **compare**?
+
+---
+
+### RBAC | **vs ACLs vs capabilities**
+
+| question | ACLs | capabilities | RBAC |
+|---|---|---|---|
+| _"user changes job?"_ | | | |
+
+---
+
+### RBAC | **vs ACLs vs capabilities**
+
+| question | ACLs | capabilities | RBAC |
+|---|---|---|---|
+| _"user changes job?"_ | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> edit **every** ACL | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> find + revoke caps | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** <br> change **one** assignment |
+
+---
+
+### RBAC | **vs ACLs vs capabilities**
+
+| question | ACLs | capabilities | RBAC |
+|---|---|---|---|
+| _"user changes job?"_ | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> edit **every** ACL | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> find + revoke caps | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** <br> change **one** assignment |
+| _"who can access X?"_ | | | |
+
+---
+
+### RBAC | **vs ACLs vs capabilities**
+
+| question | ACLs | capabilities | RBAC |
+|---|---|---|---|
+| _"user changes job?"_ | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> edit **every** ACL | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> find + revoke caps | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** <br> change **one** assignment |
+| _"who can access X?"_ | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** <br> read X's ACL | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** <br> search **all** caps | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** <br> X's roles &rarr; members |
+||
+
+---
+
+how is RBAC used in **practice**?
+
+---
+
+### RBAC | **in practice**
+
+| system | RBAC? |
+|---|---|
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+
+---
+
+### RBAC | **in practice**
+
+| system | RBAC? |
+|---|---|
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
+
+---
+
+### RBAC | **in practice**
+
+| system | RBAC? |
+|---|---|
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
+| [<sc>Kubernetes</sc>](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) | <scb>Role</scb> + <scb>RoleBinding</scb> |
+
+---
+
+### RBAC | **in practice**
+
+| system | RBAC? |
+|---|---|
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
+| [<sc>Kubernetes</sc>](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) | <scb>Role</scb> + <scb>RoleBinding</scb> |
+| databases [<sc>PostgreSQL</sc>] | <scb>CREATE ROLE</scb>, <scb>GRANT</scb> |
+||
+
+---
+
+### example | <sc>Kubernetes</sc> | **role**
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: csci3411
+  name: ta
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list", "watch"]
+```
+
+role &rarr; **what** may be done
+
+---
+
+### example | <sc>Kubernetes</sc> | **role binding**
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: csci3411
+  name: alice-is-ta
+subjects:
+- kind: User
+  name: alice
+  apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: ta
+  apiGroup: rbac.authorization.k8s.io
+```
+
+binding &rarr; **who** has the role
+
+---
+
+### example | <sc>PostgreSQL</sc> | **roles**
+
+```sql
+CREATE ROLE ta;
+GRANT SELECT, UPDATE ON grades TO ta;
+GRANT ta TO alice;
+```
+
+alice &rarr; reads/updates grades **through** role <scb>ta</scb>
+
+---
+
+see [NIST RBAC model](https://csrc.nist.gov/projects/role-based-access-control)
+
+"_Role-Based Access Control Models_" [Sandhu et al., IEEE Computer 1996]
+
+---
+
+questions to think about...
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+2. app stores &rarr; installation as a **security** check?
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+2. app stores &rarr; installation as a **security** check?
+3. can <sc>Windows</sc>/<sc>Linux</sc>/<sc>macOS</sc> ever be **secure**?
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+2. app stores &rarr; installation as a **security** check?
+3. can <sc>Windows</sc>/<sc>Linux</sc>/<sc>macOS</sc> ever be **secure**?
+4. why not **separate** all resources &rarr; no users share any?
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+2. app stores &rarr; installation as a **security** check?
+3. can <sc>Windows</sc>/<sc>Linux</sc>/<sc>macOS</sc> ever be **secure**?
+4. why not **separate** all resources &rarr; no users share any?
+5. same separation for **processes**?
+
+---
+
+### questions to **think about**
+
+1. can the **user** be a good reference monitor? <br> [_e.g._ <sc>Windows</sc> User Account Control prompts]
+2. app stores &rarr; installation as a **security** check?
+3. can <sc>Windows</sc>/<sc>Linux</sc>/<sc>macOS</sc> ever be **secure**?
+4. why not **separate** all resources &rarr; no users share any?
+5. same separation for **processes**?
+6. **no** information flow between users?
+
+Note:
+- Hidden ODP slide 25 says "User Account Protection (UAP)": that was the Windows Vista beta name; it shipped as User Account Control (UAC).
+- RBAC: Ferraiolo & Kuhn 1992 (NIST); Sandhu et al. 1996; ANSI INCITS 359-2004 standard.
+
+---
+
+<center><div class="center" data-id="box" style="height: 75px; width: 500px; background: orange;">
+thank you... <b>questions?</b>
+</div></center>
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>

@@ -1,0 +1,3826 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **file systems**
+### **indexing**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+### recap | **file system API**
+
+| abstraction | interface | example |
+|---|---|---|
+| **files** | <scb>open()</scb>/<scb>read()</scb>/<scb>write()</scb> | file descriptors, offsets |
+
+---
+
+### recap | **file system API**
+
+| abstraction | interface | example |
+|---|---|---|
+| **files** | <scb>open()</scb>/<scb>read()</scb>/<scb>write()</scb> | file descriptors, offsets |
+| **directories** | **paths** | <scb>/root/foo.txt</scb> |
+
+---
+
+### recap | **file system API**
+
+| abstraction | interface | example |
+|---|---|---|
+| **files** | <scb>open()</scb>/<scb>read()</scb>/<scb>write()</scb> | file descriptors, offsets |
+| **directories** | **paths** | <scb>/root/foo.txt</scb> |
+| **persistence** | survives **reboot** | data on stable storage |
+||
+
+---
+
+today &rarr; how do we **implement** these abstractions...
+
+---
+
+today &rarr; how do we **implement** these abstractions...
+
+...**efficiently**, on real hardware?
+
+---
+
+best use of storage:
+
+| goal | means | measured in |
+|---|---|---|
+| **throughput** | data to/from storage | <scb>MB/s</scb> |
+
+---
+
+best use of storage:
+
+| goal | means | measured in |
+|---|---|---|
+| **throughput** | data to/from storage | <scb>MB/s</scb> |
+| **latency** | time to get/store data | <scb>ms</scb> |
+
+---
+
+best use of storage:
+
+| goal | means | measured in |
+|---|---|---|
+| **throughput** | data to/from storage | <scb>MB/s</scb> |
+| **latency** | time to get/store data | <scb>ms</scb> |
+| **space** | little **fragmentation** | % wasted |
+||
+
+---
+
+## magnetic **disks**
+
+---
+
+disks &rarr; somewhat **antiquated**...
+
+---
+
+disks &rarr; somewhat **antiquated**...
+
+...but a great test case &rarr; and still **very** important!
+
+<font size="6">[SSDs &rarr; next lecture]</font>
+
+---
+
+### magnetic disks | **parts**
+
+<img src="./img/fs_indexing/disk_1.png" height="640">
+
+---
+
+### magnetic disks | **parts**
+
+- **spindle** &rarr; holds stacked **platters**
+
+---
+
+### magnetic disks | **parts**
+
+- **spindle** &rarr; holds stacked **platters**
+- each platter &rarr; concentric **tracks**
+
+---
+
+### magnetic disks | **parts**
+
+- **spindle** &rarr; holds stacked **platters**
+- each platter &rarr; concentric **tracks**
+- each track &rarr; many **sectors**
+
+---
+
+### magnetic disks | **parts**
+
+- **spindle** &rarr; holds stacked **platters**
+- each platter &rarr; concentric **tracks**
+- each track &rarr; many **sectors**
+    - unit of I/O &rarr; <scb>512</scb> B [today <scb>4096</scb> B]
+
+---
+
+### magnetic disks | **parts**
+
+- **spindle** &rarr; holds stacked **platters**
+- each platter &rarr; concentric **tracks**
+- each track &rarr; many **sectors**
+    - unit of I/O &rarr; <scb>512</scb> B [today <scb>4096</scb> B]
+- **arm** + **head** &rarr; one per platter surface
+
+---
+
+### magnetic disks | **seek**
+
+1. **move arm** to correct track
+
+<img src="./img/fs_indexing/disk_2.png" height="640">
+
+---
+
+### magnetic disks | **rotate**
+
+1. **move arm** to correct track
+2. **wait** for sector to rotate under head
+
+<img src="./img/fs_indexing/disk_3.png" height="640">
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+this is **real**!
+
+<img src="./img/fs_indexing/disk_head_photo.jpg" height="600">
+
+---
+
+### magnetic disks | **parts**
+
+**moving parts**:
+
+- wear out &rarr; **unreliable**
+
+---
+
+### magnetic disks | **parts**
+
+**moving parts**:
+
+- wear out &rarr; **unreliable**
+- but &rarr; **cheap** per terabyte
+
+---
+
+### disks | **blocks**
+
+**block** &rarr; unit of I/O seen by OS
+
+---
+
+### disks | **blocks**
+
+**block** &rarr; unit of I/O seen by OS
+
+- multiple of **sector** size
+
+---
+
+### disks | **blocks**
+
+**block** &rarr; unit of I/O seen by OS
+
+- multiple of **sector** size
+- block size = **page** size &rarr; convenient
+
+---
+
+### disks | **blocks**
+
+**block** &rarr; unit of I/O seen by OS
+
+- multiple of **sector** size
+- block size = **page** size &rarr; convenient
+    - buddy allocator tracks **pages** anyway
+
+---
+
+### disks | **blocks**
+
+**block** &rarr; unit of I/O seen by OS
+
+- multiple of **sector** size
+- block size = **page** size &rarr; convenient
+    - buddy allocator tracks **pages** anyway
+- disk &rarr; a **1-D array** of blocks
+
+---
+
+### disks | **parallel requests**
+
+many I/O requests &rarr; **pending** at the same time
+
+---
+
+### disks | **parallel requests**
+
+many I/O requests &rarr; **pending** at the same time
+
+<img src="./img/fs_indexing/parallel_req.png" height="500">
+
+---
+
+### disks | **parallel requests**
+
+many I/O requests &rarr; **pending** at the same time
+
+<img src="./img/fs_indexing/parallel_req.png" height="500">
+
+disk **reorders** them &rarr; one **sweep** of the head
+
+---
+
+disks are **slow**!
+
+---
+
+disks are **slow**!
+
+| access | latency | relative |
+|---|---|---|
+| disk **seek** | ~<scb>9</scb> ms | <scb>1</scb> |
+
+---
+
+disks are **slow**!
+
+| access | latency | relative |
+|---|---|---|
+| disk **seek** | ~<scb>9</scb> ms | <scb>1</scb> |
+| disk **rotation** | <scb>2</scb>&ndash;<scb>5.5</scb> ms | ~<scb>0.5</scb> |
+
+---
+
+disks are **slow**!
+
+| access | latency | relative |
+|---|---|---|
+| disk **seek** | ~<scb>9</scb> ms | <scb>1</scb> |
+| disk **rotation** | <scb>2</scb>&ndash;<scb>5.5</scb> ms | ~<scb>0.5</scb> |
+| **memory** | <scb>0.0001</scb> ms [~<scb>100</scb> ns] | ~<scb>1/100,000</scb> |
+
+---
+
+disks are **slow**!
+
+| access | latency | relative |
+|---|---|---|
+| disk **seek** | ~<scb>9</scb> ms | <scb>1</scb> |
+| disk **rotation** | <scb>2</scb>&ndash;<scb>5.5</scb> ms | ~<scb>0.5</scb> |
+| **memory** | <scb>0.0001</scb> ms [~<scb>100</scb> ns] | ~<scb>1/100,000</scb> |
+| **register** | <scb>0.000001</scb> ms [&lt; <scb>1</scb> ns] | ~<scb>1/10,000,000</scb> |
+||
+
+---
+
+### rotational latency | **where from?**
+
+average wait &rarr; **half** a rotation:
+
+$$t_{rot} = \frac{1}{2} \cdot \frac{60000}{RPM} \text{ ms}$$
+
+---
+
+### rotational latency | **where from?**
+
+average wait &rarr; **half** a rotation:
+
+| RPM | one rotation | average wait |
+|---|---|---|
+| <scb>5400</scb> [laptop] | <scb>11.1</scb> ms | **<scb>5.6</scb> ms** |
+
+---
+
+### rotational latency | **where from?**
+
+average wait &rarr; **half** a rotation:
+
+| RPM | one rotation | average wait |
+|---|---|---|
+| <scb>5400</scb> [laptop] | <scb>11.1</scb> ms | **<scb>5.6</scb> ms** |
+| <scb>7200</scb> [desktop] | <scb>8.3</scb> ms | **<scb>4.2</scb> ms** |
+
+---
+
+### rotational latency | **where from?**
+
+average wait &rarr; **half** a rotation:
+
+| RPM | one rotation | average wait |
+|---|---|---|
+| <scb>5400</scb> [laptop] | <scb>11.1</scb> ms | **<scb>5.6</scb> ms** |
+| <scb>7200</scb> [desktop] | <scb>8.3</scb> ms | **<scb>4.2</scb> ms** |
+| <scb>15000</scb> [server] | <scb>4.0</scb> ms | **<scb>2.0</scb> ms** |
+||
+
+---
+
+disks are **slow**!
+
+<br>
+
+<center><div class="center" data-id="box" style="height: 75px; width: 852px; background: orange;">
+minimize <b>frequency</b> of disk access!
+</div></center>
+
+---
+
+disks &rarr; not just slow...
+
+---
+
+disks &rarr; not just slow...
+
+...also **complex**!
+
+---
+
+### disks | **sequential vs random**
+
+| access | what moves | bandwidth | latency |
+|---|---|---|---|
+| **sequential** | platter **rotates** | ~<scb>80</scb> MB/s | ~<scb>0.16</scb> ms |
+
+---
+
+### disks | **sequential vs random**
+
+| access | what moves | bandwidth | latency |
+|---|---|---|---|
+| **sequential** | platter **rotates** | ~<scb>80</scb> MB/s | ~<scb>0.16</scb> ms |
+| **random** | head **seeks** | ~<scb>0.5</scb> MB/s | ~<scb>10</scb> ms |
+||
+
+---
+
+### disks | **sequential vs random**
+
+| access | what moves | bandwidth | latency |
+|---|---|---|---|
+| **sequential** | platter **rotates** | ~<scb>80</scb> MB/s | ~<scb>0.16</scb> ms |
+| **random** | head **seeks** | ~<scb>0.5</scb> MB/s | ~<scb>10</scb> ms |
+
+<font size="6">[2008 disks, <a href="http://www.anandtech.com/printarticle.aspx?i=3403">anandtech</a>; today ~<scb>250</scb> MB/s sequential, random still ~<scb>100</scb> requests/s]</font>
+
+---
+
+### disks | **sequential**
+
+<img src="./img/fs_indexing/seqrand_1.png" height="420">
+
+---
+
+### disks | **random**
+
+<img src="./img/fs_indexing/seqrand_2.png" height="420">
+
+---
+
+### disks | **goal**
+
+<img src="./img/fs_indexing/seqrand_2.png" height="300">
+
+<br>
+
+<center><div class="center" data-id="box" style="height: 75px; width: 1006px; background: orange;">
+goal &rarr; <b>spatial locality</b> in block accesses
+</div></center>
+
+---
+
+best disk access?
+
+---
+
+best disk access?
+
+<br><br>
+
+## **none at all!**
+
+---
+
+### caching | **layers**
+
+<img src="./img/fs_indexing/cache_1.png" height="640">
+
+---
+
+### caching | **layers**
+
+- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
+
+---
+
+### caching | **layers**
+
+- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
+- **dentry** lookups &rarr; path operations [<scb>open()</scb>]
+
+---
+
+### caching | **layers**
+
+- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
+- **dentry** lookups &rarr; path operations [<scb>open()</scb>]
+- **buffer cache** &rarr; memory as cache for **disk blocks**
+
+---
+
+### caching | **reads**
+
+<img src="./img/fs_indexing/cache_2.png" height="640">
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **read** | **yes** | |
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **read** | **yes** | **<span style="background-color: green; color: white;">&nbsp; fast! &nbsp;</span>** |
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **read** | **yes** | **<span style="background-color: green; color: white;">&nbsp; fast! &nbsp;</span>** |
+| **read** | **no** | |
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **read** | **yes** | **<span style="background-color: green; color: white;">&nbsp; fast! &nbsp;</span>** |
+| **read** | **no** | go to disk, bring into cache |
+||
+
+---
+
+### caching | **writes**
+
+<img src="./img/fs_indexing/cache_3.png" height="640">
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **write** | **no** | update on disk |
+
+---
+
+### caching | **buffer cache**
+
+| operation | in cache? | what happens |
+|---|---|---|
+| **write** | **no** | update on disk |
+| **write** | **yes** | update in memory... <br> ...**and** on disk, but **when**? |
+||
+
+---
+
+power fails **before** write reaches disk?
+
+---
+
+power fails **before** write reaches disk?
+
+&rarr; data **lost**!
+
+<br>
+
+[crash **consistency** &rarr; a later lecture]
+
+---
+
+## file system **indexing**
+
+---
+
+what are the **major questions** we need to answer?
+
+---
+
+how do we **track**:
+
+1. where **files** are on disk?
+
+---
+
+how do we **track**:
+
+1. where **files** are on disk?
+2. where **directories** are on disk?
+
+---
+
+how do we **track**:
+
+1. where **files** are on disk?
+2. where **directories** are on disk?
+3. where **free space** is?
+
+---
+
+how do we **track**:
+
+1. where **files** are on disk?
+2. where **directories** are on disk?
+3. where **free space** is?
+    - creating/extending files and directories
+
+---
+
+how do we **track**:
+
+1. where **files** are on disk?
+2. where **directories** are on disk?
+3. where **free space** is?
+    - creating/extending files and directories
+
+<br>
+
+...while working **with** physical disk characteristics?
+
+---
+
+### files &rarr; **disk blocks**
+
+**file** &rarr; logical storage unit
+
+---
+
+### files &rarr; **disk blocks**
+
+**file** &rarr; logical storage unit
+
+- byte array &rarr; <scb>0</scb> to <scb>FILE_SIZE</scb>
+
+---
+
+### files &rarr; **disk blocks**
+
+**file** &rarr; logical storage unit
+
+- byte array &rarr; <scb>0</scb> to <scb>FILE_SIZE</scb>
+- **disk** &rarr; big array of blocks, <scb>0</scb> to <scb>VERY_BIG</scb>
+
+---
+
+### files &rarr; **disk blocks**
+
+**file** &rarr; logical storage unit
+
+- byte array &rarr; <scb>0</scb> to <scb>FILE_SIZE</scb>
+- **disk** &rarr; big array of blocks, <scb>0</scb> to <scb>VERY_BIG</scb>
+- **many** files &rarr; one disk
+
+---
+
+sound familiar?
+
+---
+
+sound familiar?
+
+|  | memory | file system |
+|---|---|---|
+| **many** | processes | files |
+
+---
+
+sound familiar?
+
+|  | memory | file system |
+|---|---|---|
+| **many** | processes | files |
+| **one** | physical memory | disk |
+
+---
+
+sound familiar?
+
+|  | memory | file system |
+|---|---|---|
+| **many** | processes | files |
+| **one** | physical memory | disk |
+| **map** | virtual address &rarr; frame + offset | file offset &rarr; **block** + offset |
+||
+
+---
+
+### **inodes**
+
+**index node** &rarr; one per file **or** directory
+
+---
+
+### **inodes**
+
+**index node** &rarr; one per file **or** directory
+
+- **metadata** &rarr; type, size, permissions, ...
+
+---
+
+### **inodes**
+
+**index node** &rarr; one per file **or** directory
+
+- **metadata** &rarr; type, size, permissions, ...
+- **where** its data blocks are
+
+---
+
+### **inodes**
+
+**index node** &rarr; one per file **or** directory
+
+- **metadata** &rarr; type, size, permissions, ...
+- **where** its data blocks are
+- **unique** number &rarr; <scb>ls -i</scb>
+
+---
+
+### **inodes**
+
+**index node** &rarr; one per file **or** directory
+
+- **metadata** &rarr; type, size, permissions, ...
+- **where** its data blocks are
+- **unique** number &rarr; <scb>ls -i</scb>
+    - often &rarr; its **location** on disk
+
+---
+
+### inodes | **memory and disk**
+
+**both** an on-disk and an in-memory data structure
+
+---
+
+### inodes | **memory and disk**
+
+**both** an on-disk and an in-memory data structure
+
+- no real pointers on disk!
+
+---
+
+### inodes | **memory and disk**
+
+**both** an on-disk and an in-memory data structure
+
+- no real pointers on disk!
+- "pointers" &rarr; **inode numbers** or **block numbers**
+
+---
+
+### inodes | **memory and disk**
+
+**both** an on-disk and an in-memory data structure
+
+- no real pointers on disk!
+- "pointers" &rarr; **inode numbers** or **block numbers**
+- xv6 &rarr; <scb>iget(dev, inum)</scb> gives in-memory inode
+
+---
+
+### <scb>xv6</scb> | **on-disk inode**
+
+let's look at <scb>xv6</scb> &rarr; <scb>struct dinode</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>struct dinode</scb>
+
+```C [1|2-4|7|8|11|12|13|17|20]
+// fs.h [x86 xv6]
+#define NDIRECT 12
+#define NINDIRECT (BSIZE / sizeof(uint))
+#define MAXFILE (NDIRECT + NINDIRECT)
+
+// On-disk inode structure
+struct dinode {
+  short type;           // File type
+  short major;          // Major device number (T_DEV only)
+  short minor;          // Minor device number (T_DEV only)
+  short nlink;          // Number of links to inode in file system
+  uint size;            // Size of file (bytes)
+  uint addrs[NDIRECT+1];   // Data block addresses
+};
+
+// Inodes per block.
+#define IPB           (BSIZE / sizeof(struct dinode))
+
+// Block containing inode i
+#define IBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
+```
+
+---
+
+### <scb>xv6</scb> | <scb>struct dinode</scb>
+
+```C
+// fs.h [x86 xv6]
+#define NDIRECT 12
+#define NINDIRECT (BSIZE / sizeof(uint))
+#define MAXFILE (NDIRECT + NINDIRECT)
+
+// On-disk inode structure
+struct dinode {
+  short type;           // File type
+  short major;          // Major device number (T_DEV only)
+  short minor;          // Minor device number (T_DEV only)
+  short nlink;          // Number of links to inode in file system
+  uint size;            // Size of file (bytes)
+  uint addrs[NDIRECT+1];   // Data block addresses
+};
+
+// Inodes per block.
+#define IPB           (BSIZE / sizeof(struct dinode))
+
+// Block containing inode i
+#define IBLOCK(i, sb)     ((i) / IPB + sb.inodestart)
+```
+
+---
+
+<scb>struct dinode</scb>:
+
+| field | size | meaning |
+|---|---|---|
+| <scb>type</scb> | <scb>2</scb> B | file, directory, or device |
+
+---
+
+<scb>struct dinode</scb>:
+
+| field | size | meaning |
+|---|---|---|
+| <scb>type</scb> | <scb>2</scb> B | file, directory, or device |
+| <scb>nlink</scb> | <scb>2</scb> B | number of **names** [hard links] |
+
+---
+
+<scb>struct dinode</scb>:
+
+| field | size | meaning |
+|---|---|---|
+| <scb>type</scb> | <scb>2</scb> B | file, directory, or device |
+| <scb>nlink</scb> | <scb>2</scb> B | number of **names** [hard links] |
+| <scb>size</scb> | <scb>4</scb> B | file size in bytes |
+
+---
+
+<scb>struct dinode</scb>:
+
+| field | size | meaning |
+|---|---|---|
+| <scb>type</scb> | <scb>2</scb> B | file, directory, or device |
+| <scb>nlink</scb> | <scb>2</scb> B | number of **names** [hard links] |
+| <scb>size</scb> | <scb>4</scb> B | file size in bytes |
+| <scb>addrs[13]</scb> | <scb>52</scb> B | **where** the blocks are! |
+||
+
+---
+
+<scb>struct dinode</scb>:
+
+| field | size | meaning |
+|---|---|---|
+| <scb>type</scb> | <scb>2</scb> B | file, directory, or device |
+| <scb>nlink</scb> | <scb>2</scb> B | number of **names** [hard links] |
+| <scb>size</scb> | <scb>4</scb> B | file size in bytes |
+| <scb>addrs[13]</scb> | <scb>52</scb> B | **where** the blocks are! |
+
+total &rarr; <scb>64</scb> B &rarr; <scb>512/64 = 8</scb> inodes per block
+
+---
+
+### data structures | **with inodes**
+
+<img src="./img/fs_indexing/vfs_1.png" height="600">
+
+---
+
+### data structures | **with inodes**
+
+<img src="./img/fs_indexing/vfs_2.png" height="600">
+
+---
+
+### data structures | **with inodes**
+
+<img src="./img/fs_indexing/vfs_3.png" height="600">
+
+---
+
+### data structures | **with inodes**
+
+- **dentries** &rarr; in-memory tree of names [Linux: big hash table]
+
+---
+
+### data structures | **with inodes**
+
+- **dentries** &rarr; in-memory tree of names [Linux: big hash table]
+- each dentry &rarr; points to its **inode**
+
+---
+
+### data structures | **with inodes**
+
+- **dentries** &rarr; in-memory tree of names [Linux: big hash table]
+- each dentry &rarr; points to its **inode**
+- inode not in memory? &rarr; **DMA** it in from disk
+
+---
+
+### data structures | **with inodes**
+
+- **dentries** &rarr; in-memory tree of names [Linux: big hash table]
+- each dentry &rarr; points to its **inode**
+- inode not in memory? &rarr; **DMA** it in from disk
+- every path walk &rarr; **many** inodes
+
+---
+
+### data structures | **with inodes**
+
+- **dentries** &rarr; in-memory tree of names [Linux: big hash table]
+- each dentry &rarr; points to its **inode**
+- inode not in memory? &rarr; **DMA** it in from disk
+- every path walk &rarr; **many** inodes
+
+&rarr; why <scb>struct file</scb> skips the path on every <scb>read()</scb>!
+
+---
+
+### two kinds of **inodes**
+
+1. **directory** inodes
+2. **file** inodes
+
+---
+
+### directory **inodes**
+
+index &rarr; find the <scb>n</scb>-th entry in a directory
+
+---
+
+### directory **inodes**
+
+index &rarr; find the <scb>n</scb>-th entry in a directory
+
+$$idx(\text{dir inode}, n) \rightarrow \lbrace name, inode, \ldots \rbrace$$
+
+---
+
+### directory **inodes**
+
+index &rarr; find the <scb>n</scb>-th entry in a directory
+
+$$idx(\text{dir inode}, n) \rightarrow \lbrace name, inode, \ldots \rbrace$$
+
+"_where is the <scb>256</scb>th entry in directory <scb>bar/</scb>?_"
+
+---
+
+### directory **inodes**
+
+<img src="./img/fs_indexing/dir_inode_1.png" height="460">
+
+data &rarr; list of <scb>&lt;name, inode #&gt;</scb>
+
+---
+
+### directory **inodes**
+
+<img src="./img/fs_indexing/dir_inode_2.png" height="460">
+
+---
+
+every directory has:
+
+| entry | points to |
+|---|---|
+| <scb>"."</scb> | **itself** |
+
+---
+
+every directory has:
+
+| entry | points to |
+|---|---|
+| <scb>"."</scb> | **itself** |
+| <scb>".."</scb> | its **parent** |
+
+---
+
+every directory has:
+
+| entry | points to |
+|---|---|
+| <scb>"."</scb> | **itself** |
+| <scb>".."</scb> | its **parent** |
+| <scb>"foo"</scb>, <scb>"bar"</scb>, ... | inodes of **children** |
+||
+
+---
+
+### <scb>xv6</scb> | **directories**
+
+let's look at <scb>xv6</scb> &rarr; <scb>dirlookup()</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>dirlookup()</scb>
+
+```C [1|4-7|19|20|22-23|24|29]
+// fs.h: a directory is a file containing a sequence of dirent structures.
+#define DIRSIZ 14
+
+struct dirent {
+  ushort inum;
+  char name[DIRSIZ];
+};
+
+// fs.c: look for a directory entry in a directory.
+struct inode*
+dirlookup(struct inode *dp, char *name, uint *poff)
+{
+  uint off, inum;
+  struct dirent de;
+
+  if(dp->type != T_DIR)
+    panic("dirlookup not DIR");
+
+  for(off = 0; off < dp->size; off += sizeof(de)){
+    if(readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+      panic("dirlookup read");
+    if(de.inum == 0)
+      continue;
+    if(namecmp(name, de.name) == 0){
+      // entry matches path element
+      if(poff)
+        *poff = off;
+      inum = de.inum;
+      return iget(dp->dev, inum);
+    }
+  }
+
+  return 0;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>dirlookup()</scb>
+
+```C
+// fs.h: a directory is a file containing a sequence of dirent structures.
+#define DIRSIZ 14
+
+struct dirent {
+  ushort inum;
+  char name[DIRSIZ];
+};
+
+// fs.c: look for a directory entry in a directory.
+struct inode*
+dirlookup(struct inode *dp, char *name, uint *poff)
+{
+  uint off, inum;
+  struct dirent de;
+
+  if(dp->type != T_DIR)
+    panic("dirlookup not DIR");
+
+  for(off = 0; off < dp->size; off += sizeof(de)){
+    if(readi(dp, (char*)&de, off, sizeof(de)) != sizeof(de))
+      panic("dirlookup read");
+    if(de.inum == 0)
+      continue;
+    if(namecmp(name, de.name) == 0){
+      // entry matches path element
+      if(poff)
+        *poff = off;
+      inum = de.inum;
+      return iget(dp->dev, inum);
+    }
+  }
+
+  return 0;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>dirlookup()</scb>
+
+directory lookup &rarr; **linear scan** of <scb>16</scb>-byte entries
+
+- big directory &rarr; **slow**!
+
+<font size="6">[ext4 &rarr; hashed directories, <scb>htree</scb>]</font>
+
+---
+
+let's look at a `code` example &rarr; directory entries [<scb>dir_inodes.c</scb>]
+
+---
+
+### example | **directory entries**
+
+```C [1|12|14-17|20-24]
+/* a directory is just a list of <name, inode number> entries (deck 23) */
+#include <stdio.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+int main(void) {
+    mkdir("d", 0755);
+    close(open("d/foo", O_CREAT | O_WRONLY, 0644));
+    mkdir("d/bar", 0755);
+    link("d/foo", "d/foo2");                       // hard link: second name, same inode
+
+    DIR *dir = opendir("d");
+    struct dirent *e;
+    while ((e = readdir(dir)) != NULL)             // each entry: name + inode number
+        printf("inode %-10lu %s\n", (unsigned long)e->d_ino, e->d_name);
+    closedir(dir);
+
+    struct stat st;
+    stat("d", &st);
+    printf("stat(\"d\")  -> inode %lu\n", (unsigned long)st.st_ino);
+    stat(".", &st);
+    printf("stat(\".\")  -> inode %lu\n", (unsigned long)st.st_ino);
+    return 0;
+}
+```
+
+---
+
+### example | **directory entries**
+
+```C
+/* a directory is just a list of <name, inode number> entries (deck 23) */
+#include <stdio.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+int main(void) {
+    mkdir("d", 0755);
+    close(open("d/foo", O_CREAT | O_WRONLY, 0644));
+    mkdir("d/bar", 0755);
+    link("d/foo", "d/foo2");                       // hard link: second name, same inode
+
+    DIR *dir = opendir("d");
+    struct dirent *e;
+    while ((e = readdir(dir)) != NULL)             // each entry: name + inode number
+        printf("inode %-10lu %s\n", (unsigned long)e->d_ino, e->d_name);
+    closedir(dir);
+
+    struct stat st;
+    stat("d", &st);
+    printf("stat(\"d\")  -> inode %lu\n", (unsigned long)st.st_ino);
+    stat(".", &st);
+    printf("stat(\".\")  -> inode %lu\n", (unsigned long)st.st_ino);
+    return 0;
+}
+```
+
+---
+
+what will it print?
+
+---
+
+### example | **directory entries** | **results**
+
+```
+$ ./dir_inodes
+inode 33689226   ..
+inode 33689228   foo2
+inode 33689227   .
+inode 33689230   bar
+inode 33689228   foo
+stat("d")  -> inode 33689227
+stat(".")  -> inode 33689226
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>]</font>
+
+---
+
+### example | **directory entries** | **results**
+
+| entry | inode | why |
+|---|---|---|
+| <scb>.</scb> | <scb>...227</scb> | same as <scb>stat("d")</scb> &rarr; **itself** |
+
+---
+
+### example | **directory entries** | **results**
+
+| entry | inode | why |
+|---|---|---|
+| <scb>.</scb> | <scb>...227</scb> | same as <scb>stat("d")</scb> &rarr; **itself** |
+| <scb>..</scb> | <scb>...226</scb> | same as <scb>stat(".")</scb> &rarr; **parent** |
+
+---
+
+### example | **directory entries** | **results**
+
+| entry | inode | why |
+|---|---|---|
+| <scb>.</scb> | <scb>...227</scb> | same as <scb>stat("d")</scb> &rarr; **itself** |
+| <scb>..</scb> | <scb>...226</scb> | same as <scb>stat(".")</scb> &rarr; **parent** |
+| <scb>foo</scb>, <scb>foo2</scb> | <scb>...228</scb> | hard link &rarr; two **names**, one inode! |
+
+---
+
+### example | **directory entries** | **results**
+
+| entry | inode | why |
+|---|---|---|
+| <scb>.</scb> | <scb>...227</scb> | same as <scb>stat("d")</scb> &rarr; **itself** |
+| <scb>..</scb> | <scb>...226</scb> | same as <scb>stat(".")</scb> &rarr; **parent** |
+| <scb>foo</scb>, <scb>foo2</scb> | <scb>...228</scb> | hard link &rarr; two **names**, one inode! |
+| order | **not** sorted | entries in on-disk order |
+||
+
+---
+
+### file **inodes**
+
+index &rarr; find the block holding a file **offset**
+
+---
+
+### file **inodes**
+
+index &rarr; find the block holding a file **offset**
+
+$$idx(\text{file inode}, offset) \rightarrow block$$
+
+---
+
+### file **inodes**
+
+index &rarr; find the block holding a file **offset**
+
+$$idx(\text{file inode}, offset) \rightarrow block$$
+
+"_where is the <scb>50</scb>th block of <scb>foo.txt</scb>?_"
+
+---
+
+so, how do we **implement** this index?
+
+---
+
+### five kinds of **indices**
+
+1. contiguous
+2. linked
+3. radix trie [single-level]
+4. multilevel radix trie
+5. combined [ext2/3, xv6]
+
+---
+
+### index #1 | **contiguous**
+
+inode &rarr; <scb>&lt;start_block, size&gt;</scb>
+
+---
+
+### index #1 | **contiguous**
+
+<img src="./img/fs_indexing/contig_1.png" height="520">
+
+---
+
+### index #1 | **contiguous**
+
+<img src="./img/fs_indexing/contig_1.png" height="520">
+
+file &rarr; quite literally an **array** on disk
+
+---
+
+but...what's the **catch**?
+
+---
+
+### index #1 | **contiguous**
+
+<img src="./img/fs_indexing/contig_2.png" height="520">
+
+---
+
+### index #1 | **contiguous**
+
+<img src="./img/fs_indexing/contig_2.png" height="520">
+
+files **grow** &rarr; didn't have this with memory!
+
+---
+
+let's evaluate it...
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **allocation**? | first fit, best fit... <br> + files **grow** | |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **allocation**? | first fit, best fit... <br> + files **grow** | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **allocation**? | first fit, best fit... <br> + files **grow** | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+| **fragmentation**? | external &rarr; **defragmentation** | |
+
+---
+
+### contiguous | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | know every block &rarr; ask for **all** at once | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **random** access? | <scb>start + offset/BSIZE</scb> | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | contiguous &rarr; **rotation** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **allocation**? | first fit, best fit... <br> + files **grow** | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+| **fragmentation**? | external &rarr; **defragmentation** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+||
+
+---
+
+### contiguous | **evaluation**
+
+growing + fragmentation &rarr; **almost never** used for whole files
+
+<br>
+
+...but remember those **benefits**!
+
+---
+
+### index #2 | **linked**
+
+file &rarr; **linked list** of blocks
+
+---
+
+### index #2 | **linked**
+
+file &rarr; **linked list** of blocks
+
+each block &rarr; <scb>&lt;next, data...&gt;</scb>
+
+---
+
+### index #2 | **linked**
+
+<img src="./img/fs_indexing/linked.png" height="600">
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | **<span style="background-color: green; color: white;">&nbsp; trivial &nbsp;</span>** |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | **<span style="background-color: green; color: white;">&nbsp; trivial &nbsp;</span>** |
+| **fragmentation**? | one block at a time &rarr; **no** external | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | **<span style="background-color: green; color: white;">&nbsp; trivial &nbsp;</span>** |
+| **fragmentation**? | one block at a time &rarr; **no** external | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | **<span style="background-color: green; color: white;">&nbsp; trivial &nbsp;</span>** |
+| **fragmentation**? | one block at a time &rarr; **no** external | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| **space** for links? | <scb>4</scb> B per <scb>512</scb> B block | |
+
+---
+
+### linked | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **sequential** access? | need block <scb>k</scb> to find <scb>k+1</scb> <br> &rarr; **one** request at a time | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **random** access? | walk **all** earlier blocks | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** |
+| seeks vs **rotation**? | blocks anywhere &rarr; **seeks** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **allocation**? | any free block, link it in | **<span style="background-color: green; color: white;">&nbsp; trivial &nbsp;</span>** |
+| **fragmentation**? | one block at a time &rarr; **no** external | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| **space** for links? | <scb>4</scb> B per <scb>512</scb> B block | **<span style="background-color: green; color: white;">&nbsp; ~0.8% &nbsp;</span>** |
+||
+
+---
+
+### index #3 | **radix trie**
+
+inode &rarr; **array** of block locations
+
+---
+
+### index #3 | **radix trie**
+
+inode &rarr; **array** of block locations
+
+&rarr; like a **single-level** page table!
+
+---
+
+### index #3 | **radix trie**
+
+<img src="./img/fs_indexing/radix_1.png" height="560">
+
+---
+
+### index #3 | **radix trie**
+
+<img src="./img/fs_indexing/radix_1.png" height="400">
+
+<scb>offset</scb> &rarr; entry <scb>offset/BSIZE</scb> &rarr; block
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | **<span style="background-color: green; color: white;">&nbsp; two &nbsp;</span>** |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | **<span style="background-color: green; color: white;">&nbsp; two &nbsp;</span>** |
+| **random** access? | look up entry, read block | |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | **<span style="background-color: green; color: white;">&nbsp; two &nbsp;</span>** |
+| **random** access? | look up entry, read block | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | **<span style="background-color: green; color: white;">&nbsp; two &nbsp;</span>** |
+| **random** access? | look up entry, read block | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | depends on **allocator** <br> blocks together &rarr; rotation | |
+
+---
+
+### radix trie | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | limited by **index** length | **<span style="background-color: darkred; color: white;">&nbsp; small &nbsp;</span>** |
+| **space**? | index &rarr; one block, always | **<span style="background-color: darkorange; color: white;">&nbsp; fixed &nbsp;</span>** |
+| disk **accesses**? | inode, then data | **<span style="background-color: green; color: white;">&nbsp; two &nbsp;</span>** |
+| **random** access? | look up entry, read block | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| seeks vs **rotation**? | depends on **allocator** <br> blocks together &rarr; rotation | **<span style="background-color: darkorange; color: white;">&nbsp; depends &nbsp;</span>** |
+||
+
+---
+
+index too small for big files?
+
+---
+
+index too small for big files?
+
+<br>
+
+same answer as page tables &rarr; add **levels**!
+
+---
+
+### index #4 | **multilevel radix trie**
+
+like an <scb>N</scb>-level page table
+
+---
+
+### index #4 | **multilevel radix trie**
+
+<img src="./img/fs_indexing/multilevel.png" height="500">
+
+---
+
+### index #4 | **multilevel radix trie**
+
+an index block references:
+
+- other index blocks [level + <scb>1</scb>]
+
+---
+
+### index #4 | **multilevel radix trie**
+
+an index block references:
+
+- other index blocks [level + <scb>1</scb>]
+- file **data** [at level <scb>N</scb>]
+
+---
+
+how big can a file get?
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+- <scb>$N$</scb> &rarr; levels
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+- <scb>$N$</scb> &rarr; levels
+
+$$blocks_{max} = Z^N$$
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | **<span style="background-color: darkred; color: white;">&nbsp; N + 1 &nbsp;</span>** |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | **<span style="background-color: darkred; color: white;">&nbsp; N + 1 &nbsp;</span>** |
+| **parallel** requests? | need level <scb>k</scb> before <scb>k+1</scb> | |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | **<span style="background-color: darkred; color: white;">&nbsp; N + 1 &nbsp;</span>** |
+| **parallel** requests? | need level <scb>k</scb> before <scb>k+1</scb> | **<span style="background-color: darkred; color: white;">&nbsp; serial &nbsp;</span>** |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | **<span style="background-color: darkred; color: white;">&nbsp; N + 1 &nbsp;</span>** |
+| **parallel** requests? | need level <scb>k</scb> before <scb>k+1</scb> | **<span style="background-color: darkred; color: white;">&nbsp; serial &nbsp;</span>** |
+| small files? | still pay **all** levels | |
+
+---
+
+### multilevel | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **file size**? | $Z^N$ blocks | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| disk **accesses**? | <scb>N</scb> index blocks, then data | **<span style="background-color: darkred; color: white;">&nbsp; N + 1 &nbsp;</span>** |
+| **parallel** requests? | need level <scb>k</scb> before <scb>k+1</scb> | **<span style="background-color: darkred; color: white;">&nbsp; serial &nbsp;</span>** |
+| small files? | still pay **all** levels | **<span style="background-color: darkred; color: white;">&nbsp; wasteful &nbsp;</span>** |
+||
+
+---
+
+can we get the **best** of both?
+
+---
+
+### index #5 | **combined**
+
+used by ext2/ext3, <sc>UFS</sc>, xv6
+
+---
+
+### index #5 | **combined**
+
+inode holds:
+
+- <scb>$N$</scb> **direct** &rarr; data blocks
+
+---
+
+### index #5 | **combined**
+
+inode holds:
+
+- <scb>$N$</scb> **direct** &rarr; data blocks
+- <scb>$M$</scb> **single indirect** &rarr; index &rarr; data
+
+---
+
+### index #5 | **combined**
+
+inode holds:
+
+- <scb>$N$</scb> **direct** &rarr; data blocks
+- <scb>$M$</scb> **single indirect** &rarr; index &rarr; data
+- <scb>$X$</scb> **double indirect** &rarr; index &rarr; index &rarr; data
+
+---
+
+### index #5 | **combined**
+
+inode holds:
+
+- <scb>$N$</scb> **direct** &rarr; data blocks
+- <scb>$M$</scb> **single indirect** &rarr; index &rarr; data
+- <scb>$X$</scb> **double indirect** &rarr; index &rarr; index &rarr; data
+- <scb>$Y$</scb> **triple indirect** &rarr; three levels of index
+
+---
+
+### index #5 | **combined** | **small file**
+
+<img src="./img/fs_indexing/combined_1.png" height="640">
+
+---
+
+### index #5 | **combined** | **large file**
+
+<img src="./img/fs_indexing/combined_2.png" height="640">
+
+---
+
+### index #5 | **combined**
+
+why does it work?
+
+- most files &rarr; **small** &rarr; direct blocks only
+
+---
+
+### index #5 | **combined**
+
+why does it work?
+
+- most files &rarr; **small** &rarr; direct blocks only
+- big files &rarr; already paying for **lots** of disk access
+
+---
+
+### index #5 | **combined**
+
+why does it work?
+
+- most files &rarr; **small** &rarr; direct blocks only
+- big files &rarr; already paying for **lots** of disk access
+- read **sequentially** &rarr; fetch indirect block **while** reading direct ones
+
+---
+
+how big can a file get?
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+- <scb>$N, M, X, Y$</scb> &rarr; direct, single, double, triple
+
+---
+
+how big can a file get?
+
+- <scb>$Z$</scb> &rarr; entries per index block
+- <scb>$N, M, X, Y$</scb> &rarr; direct, single, double, triple
+
+$$blocks_{max} = N + M \cdot Z + X \cdot Z^2 + Y \cdot Z^3$$
+
+---
+
+let's look at a `code` example &rarr; maximum file size [<scb>maxfile.c</scb>]
+
+---
+
+### example | **maximum file size**
+
+```C [1|6|7-8|20|21]
+/* how big can a file be?  direct + indirect index blocks (deck 23) */
+#include <stdio.h>
+
+static void fs(const char *name, unsigned long long bsize, unsigned long long ptr,
+               int ndirect, int nsingle, int ndouble, int ntriple) {
+    unsigned long long per = bsize / ptr;                  // pointers per index block
+    unsigned long long blocks = ndirect + nsingle * per + ndouble * per * per
+                              + ntriple * per * per * per;
+    double bytes = (double)blocks * bsize;
+    const char *unit[] = {"B", "KiB", "MiB", "GiB", "TiB"};
+    int u = 0;
+    while (bytes >= 1024 && u < 4) { bytes /= 1024; u++; }
+    printf("%-5s %4llu B blocks, %4llu ptrs per index block\n", name, bsize, per);
+    printf("      %d direct + %llu single + %llu double + %llu triple\n",
+           ndirect, nsingle * per, ndouble * per * per, ntriple * per * per * per);
+    printf("      = %llu blocks = %.2f %s\n", blocks, bytes, unit[u]);
+}
+
+int main(void) {
+    fs("xv6", 512, 4, 12, 1, 0, 0);                         // NDIRECT 12, one indirect block
+    fs("ext2", 4096, 4, 12, 1, 1, 1);                       // 12 direct, single, double, triple
+    return 0;
+}
+```
+
+---
+
+### example | **maximum file size**
+
+```C
+/* how big can a file be?  direct + indirect index blocks (deck 23) */
+#include <stdio.h>
+
+static void fs(const char *name, unsigned long long bsize, unsigned long long ptr,
+               int ndirect, int nsingle, int ndouble, int ntriple) {
+    unsigned long long per = bsize / ptr;                  // pointers per index block
+    unsigned long long blocks = ndirect + nsingle * per + ndouble * per * per
+                              + ntriple * per * per * per;
+    double bytes = (double)blocks * bsize;
+    const char *unit[] = {"B", "KiB", "MiB", "GiB", "TiB"};
+    int u = 0;
+    while (bytes >= 1024 && u < 4) { bytes /= 1024; u++; }
+    printf("%-5s %4llu B blocks, %4llu ptrs per index block\n", name, bsize, per);
+    printf("      %d direct + %llu single + %llu double + %llu triple\n",
+           ndirect, nsingle * per, ndouble * per * per, ntriple * per * per * per);
+    printf("      = %llu blocks = %.2f %s\n", blocks, bytes, unit[u]);
+}
+
+int main(void) {
+    fs("xv6", 512, 4, 12, 1, 0, 0);                         // NDIRECT 12, one indirect block
+    fs("ext2", 4096, 4, 12, 1, 1, 1);                       // 12 direct, single, double, triple
+    return 0;
+}
+```
+
+---
+
+what will it print?
+
+---
+
+### example | **maximum file size** | **results**
+
+```
+$ ./maxfile
+xv6    512 B blocks,  128 ptrs per index block
+      12 direct + 128 single + 0 double + 0 triple
+      = 140 blocks = 70.00 KiB
+ext2  4096 B blocks, 1024 ptrs per index block
+      12 direct + 1024 single + 1048576 double + 1073741824 triple
+      = 1074791436 blocks = 4.00 TiB
+```
+
+---
+
+### example | **maximum file size** | **results**
+
+| file system | index | max file |
+|---|---|---|
+| **xv6** | <scb>12</scb> direct + <scb>1</scb> single <br> <scb>512</scb> B blocks | <scb>140</scb> blocks = **<scb>70</scb> KiB** |
+
+---
+
+### example | **maximum file size** | **results**
+
+| file system | index | max file |
+|---|---|---|
+| **xv6** | <scb>12</scb> direct + <scb>1</scb> single <br> <scb>512</scb> B blocks | <scb>140</scb> blocks = **<scb>70</scb> KiB** |
+| **ext2** | <scb>12</scb> + single + double + triple <br> <scb>4</scb> KiB blocks | **~<scb>4</scb> TiB** by index* |
+||
+
+---
+
+### example | **maximum file size** | **results**
+
+| file system | index | max file |
+|---|---|---|
+| **xv6** | <scb>12</scb> direct + <scb>1</scb> single <br> <scb>512</scb> B blocks | <scb>140</scb> blocks = **<scb>70</scb> KiB** |
+| **ext2** | <scb>12</scb> + single + double + triple <br> <scb>4</scb> KiB blocks | **~<scb>4</scb> TiB** by index* |
+
+[* real ext2 limit &rarr; <scb>2</scb> TiB: block count kept in <scb>512</scb>-byte units, <scb>32</scb> bits]
+
+---
+
+### <scb>xv6</scb> | **combined index**
+
+let's look at <scb>xv6</scb> &rarr; <scb>bmap()</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>bmap()</scb>
+
+```C [1-2|9|10-12|14|16|18-19|20-21|22-25|30]
+// fs.c [x86 xv6]: return the disk block address of the nth block in inode ip.
+// If there is no such block, bmap allocates one.
+static uint
+bmap(struct inode *ip, uint bn)
+{
+  uint addr, *a;
+  struct buf *bp;
+
+  if(bn < NDIRECT){
+    if((addr = ip->addrs[bn]) == 0)
+      ip->addrs[bn] = addr = balloc(ip->dev);
+    return addr;
+  }
+  bn -= NDIRECT;
+
+  if(bn < NINDIRECT){
+    // Load indirect block, allocating if necessary.
+    if((addr = ip->addrs[NDIRECT]) == 0)
+      ip->addrs[NDIRECT] = addr = balloc(ip->dev);
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+    if((addr = a[bn]) == 0){
+      a[bn] = addr = balloc(ip->dev);
+      log_write(bp);
+    }
+    brelse(bp);
+    return addr;
+  }
+
+  panic("bmap: out of range");
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>bmap()</scb>
+
+```C
+// fs.c [x86 xv6]: return the disk block address of the nth block in inode ip.
+// If there is no such block, bmap allocates one.
+static uint
+bmap(struct inode *ip, uint bn)
+{
+  uint addr, *a;
+  struct buf *bp;
+
+  if(bn < NDIRECT){
+    if((addr = ip->addrs[bn]) == 0)
+      ip->addrs[bn] = addr = balloc(ip->dev);
+    return addr;
+  }
+  bn -= NDIRECT;
+
+  if(bn < NINDIRECT){
+    // Load indirect block, allocating if necessary.
+    if((addr = ip->addrs[NDIRECT]) == 0)
+      ip->addrs[NDIRECT] = addr = balloc(ip->dev);
+    bp = bread(ip->dev, addr);
+    a = (uint*)bp->data;
+    if((addr = a[bn]) == 0){
+      a[bn] = addr = balloc(ip->dev);
+      log_write(bp);
+    }
+    brelse(bp);
+    return addr;
+  }
+
+  panic("bmap: out of range");
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>bmap()</scb>
+
+<scb>bmap(ip, bn)</scb>:
+
+1. <scb>bn &lt; 12</scb> &rarr; **direct** entry
+
+---
+
+### <scb>xv6</scb> | <scb>bmap()</scb>
+
+<scb>bmap(ip, bn)</scb>:
+
+1. <scb>bn &lt; 12</scb> &rarr; **direct** entry
+2. otherwise &rarr; read the **indirect** block
+
+---
+
+### <scb>xv6</scb> | <scb>bmap()</scb>
+
+<scb>bmap(ip, bn)</scb>:
+
+1. <scb>bn &lt; 12</scb> &rarr; **direct** entry
+2. otherwise &rarr; read the **indirect** block
+3. entry still <scb>0</scb>? &rarr; **allocate** on first write
+
+---
+
+### <scb>xv6</scb> | <scb>readi()</scb>
+
+```C [1|3|4|5]
+// fs.c [x86 xv6]: read data from inode.
+  for(tot=0; tot<n; tot+=m, off+=m, dst+=m){
+    bp = bread(ip->dev, bmap(ip, off/BSIZE));
+    m = min(n - tot, BSIZE - off%BSIZE);
+    memmove(dst, bp->data + off%BSIZE, m);
+    brelse(bp);
+  }
+```
+
+---
+
+### <scb>xv6</scb> | <scb>readi()</scb>
+
+```C
+// fs.c [x86 xv6]: read data from inode.
+  for(tot=0; tot<n; tot+=m, off+=m, dst+=m){
+    bp = bread(ip->dev, bmap(ip, off/BSIZE));
+    m = min(n - tot, BSIZE - off%BSIZE);
+    memmove(dst, bp->data + off%BSIZE, m);
+    brelse(bp);
+  }
+```
+
+---
+
+### <scb>xv6</scb> | <scb>readi()</scb>
+
+file offset &rarr; <scb>bmap(off/BSIZE)</scb> + <scb>off%BSIZE</scb>
+
+&rarr; same split as **virtual address** &rarr; page + offset!
+
+---
+
+what does a **real** file system do?
+
+---
+
+let's look at an example &rarr; ext2 vs ext4 on a <scb>5</scb> MiB file [<scb>ext2_blocks.sh</scb>]
+
+---
+
+### example | **real index**
+
+```sh [1-2|3|4-5|6|7|8]
+#!/bin/sh
+# build a tiny ext2 and ext4 image (no mount needed) and ask debugfs how a 5 MiB file is indexed (deck 23)
+mkdir -p root && head -c $((5*1024*1024)) /dev/urandom > root/big.bin && echo hello > root/small.txt
+mkfs.ext2 -q -b 4096 -d root ext2.img 64M
+mkfs.ext4 -q -b 4096 -d root ext4.img 64M
+echo "== ext2: direct + indirect blocks";  debugfs -R "stat /big.bin" ext2.img 2>/dev/null | sed -n '/^BLOCKS/,$p'
+echo "== ext4: extents";                   debugfs -R "stat /big.bin" ext4.img 2>/dev/null | sed -n '/^EXTENTS/,$p'
+echo "== root directory: <inode, name>";  debugfs -R "ls -l /" ext2.img 2>/dev/null
+```
+
+---
+
+### example | **real index**
+
+```sh
+#!/bin/sh
+# build a tiny ext2 and ext4 image (no mount needed) and ask debugfs how a 5 MiB file is indexed (deck 23)
+mkdir -p root && head -c $((5*1024*1024)) /dev/urandom > root/big.bin && echo hello > root/small.txt
+mkfs.ext2 -q -b 4096 -d root ext2.img 64M
+mkfs.ext4 -q -b 4096 -d root ext4.img 64M
+echo "== ext2: direct + indirect blocks";  debugfs -R "stat /big.bin" ext2.img 2>/dev/null | sed -n '/^BLOCKS/,$p'
+echo "== ext4: extents";                   debugfs -R "stat /big.bin" ext4.img 2>/dev/null | sed -n '/^EXTENTS/,$p'
+echo "== root directory: <inode, name>";  debugfs -R "ls -l /" ext2.img 2>/dev/null
+```
+
+---
+
+### example | **real index** | **results**
+
+```
+$ ./ext2_blocks.sh
+== ext2: direct + indirect blocks
+BLOCKS:
+(0-11):1037-1048, (IND):1049, (12-1035):1050-2073, (DIND):2074, (IND):2075, (1036-1279):2076-2319
+TOTAL: 1283
+
+== ext4: extents
+EXTENTS:
+(0-1279):2065-3344
+== root directory: <inode, name>
+      2   40755 (2)      0      0    4096 18-Nov-2026 15:48 .
+      2   40755 (2)      0      0    4096 18-Nov-2026 15:48 ..
+     11   40700 (2)      0      0   16384 18-Nov-2026 15:48 lost+found
+     12  100644 (1)      0      0   5242880 18-Nov-2026 15:48 big.bin
+     13  100644 (1)      0      0       6 18-Nov-2026 15:48 small.txt
+```
+
+---
+
+### example | **real index** | **ext2**
+
+<img src="./img/fs_indexing/ext2_real.png" height="500">
+
+---
+
+### example | **real index** | **ext2**
+
+| part of index | file blocks | count |
+|---|---|---|
+| **direct** | <scb>0</scb>&ndash;<scb>11</scb> | <scb>12</scb> |
+
+---
+
+### example | **real index** | **ext2**
+
+| part of index | file blocks | count |
+|---|---|---|
+| **direct** | <scb>0</scb>&ndash;<scb>11</scb> | <scb>12</scb> |
+| **single** indirect | <scb>12</scb>&ndash;<scb>1035</scb> | <scb>1024</scb> |
+
+---
+
+### example | **real index** | **ext2**
+
+| part of index | file blocks | count |
+|---|---|---|
+| **direct** | <scb>0</scb>&ndash;<scb>11</scb> | <scb>12</scb> |
+| **single** indirect | <scb>12</scb>&ndash;<scb>1035</scb> | <scb>1024</scb> |
+| **double** indirect | <scb>1036</scb>&ndash;<scb>1279</scb> | <scb>244</scb> |
+||
+
+---
+
+### example | **real index** | **ext2**
+
+| part of index | file blocks | count |
+|---|---|---|
+| **direct** | <scb>0</scb>&ndash;<scb>11</scb> | <scb>12</scb> |
+| **single** indirect | <scb>12</scb>&ndash;<scb>1035</scb> | <scb>1024</scb> |
+| **double** indirect | <scb>1036</scb>&ndash;<scb>1279</scb> | <scb>244</scb> |
+
+<scb>1280</scb> data + <scb>3</scb> index blocks = **<scb>1283</scb>** [<scb>TOTAL</scb>]
+
+---
+
+### example | **real index** | **ext4**
+
+ext4 &rarr; same file, **one** entry:
+
+```
+(0-1279):2065-3344
+```
+
+---
+
+### example | **real index** | **ext4**
+
+an **extent** &rarr; <scb>&lt;base, length&gt;</scb>
+
+- <scb>1280</scb> blocks, **contiguous** on disk
+
+---
+
+### example | **real index** | **ext4**
+
+an **extent** &rarr; <scb>&lt;base, length&gt;</scb>
+
+- <scb>1280</scb> blocks, **contiguous** on disk
+- **no** indirect blocks
+
+---
+
+### example | **real index** | **ext4**
+
+an **extent** &rarr; <scb>&lt;base, length&gt;</scb>
+
+- <scb>1280</scb> blocks, **contiguous** on disk
+- **no** indirect blocks
+- benefits of contiguous allocation &rarr; inside any index!
+
+---
+
+let's ask the file system &rarr; where are my blocks? [<scb>extents.c</scb>, <scb>FIEMAP</scb>]
+
+---
+
+### example | **extents**
+
+```C [1|11-14|15|17-21]
+/* ask the file system where a file's blocks are: FIEMAP = list of extents (deck 23) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <linux/fs.h>
+#include <linux/fiemap.h>
+
+int main(int argc, char *argv[]) {
+    int fd = open(argv[1], O_RDONLY);
+    struct fiemap *fm = calloc(1, sizeof(*fm) + 16 * sizeof(struct fiemap_extent));
+    fm->fm_length = ~0ULL;                                 // whole file
+    fm->fm_flags = FIEMAP_FLAG_SYNC;                       // flush delayed allocation first
+    fm->fm_extent_count = 16;
+    if (ioctl(fd, FS_IOC_FIEMAP, fm) < 0) { perror("FIEMAP"); return 1; }
+
+    printf("%s: %u extent(s)\n", argv[1], fm->fm_mapped_extents);
+    for (unsigned i = 0; i < fm->fm_mapped_extents; i++) {
+        struct fiemap_extent *e = &fm->fm_extents[i];
+        printf("  file offset %10llu KiB -> disk %12llu KiB, length %6llu KiB\n",
+               e->fe_logical / 1024, e->fe_physical / 1024, e->fe_length / 1024);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **extents**
+
+```C
+/* ask the file system where a file's blocks are: FIEMAP = list of extents (deck 23) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+#include <linux/fs.h>
+#include <linux/fiemap.h>
+
+int main(int argc, char *argv[]) {
+    int fd = open(argv[1], O_RDONLY);
+    struct fiemap *fm = calloc(1, sizeof(*fm) + 16 * sizeof(struct fiemap_extent));
+    fm->fm_length = ~0ULL;                                 // whole file
+    fm->fm_flags = FIEMAP_FLAG_SYNC;                       // flush delayed allocation first
+    fm->fm_extent_count = 16;
+    if (ioctl(fd, FS_IOC_FIEMAP, fm) < 0) { perror("FIEMAP"); return 1; }
+
+    printf("%s: %u extent(s)\n", argv[1], fm->fm_mapped_extents);
+    for (unsigned i = 0; i < fm->fm_mapped_extents; i++) {
+        struct fiemap_extent *e = &fm->fm_extents[i];
+        printf("  file offset %10llu KiB -> disk %12llu KiB, length %6llu KiB\n",
+               e->fe_logical / 1024, e->fe_physical / 1024, e->fe_length / 1024);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **extents** | **results**
+
+```
+$ ./extents big.bin
+big.bin: 1 extent(s)
+  file offset          0 KiB -> disk   1109731808 KiB, length   5120 KiB
+$ ./extents sparse
+sparse: 2 extent(s)
+  file offset          0 KiB -> disk   1110056960 KiB, length      4 KiB
+  file offset    1048576 KiB -> disk   1111097792 KiB, length      4 KiB
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>]</font>
+
+---
+
+### example | **extents** | **results**
+
+```
+$ ./extents big.bin
+big.bin: 1 extent(s)
+  file offset          0 KiB -> disk   1109731808 KiB, length   5120 KiB
+$ ./extents sparse
+sparse: 2 extent(s)
+  file offset          0 KiB -> disk   1110056960 KiB, length      4 KiB
+  file offset    1048576 KiB -> disk   1111097792 KiB, length      4 KiB
+```
+
+<scb>sparse</scb> &rarr; <scb>1</scb> GiB **gap** with **no** blocks at all?
+
+---
+
+let's look at a `code` example &rarr; sparse files [<scb>sparse_stat.c</scb>]
+
+---
+
+### example | **sparse files**
+
+```C [1|9-12|17-20|22-26]
+/* file size vs. blocks actually allocated: a dense file and a sparse one (deck 23) */
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+static void show(const char *path) {
+    struct stat st;
+    stat(path, &st);
+    printf("%-8s inode %-9lu size %11lld B   allocated %8lld KiB\n",
+           path, (unsigned long)st.st_ino, (long long)st.st_size,
+           (long long)st.st_blocks * 512 / 1024);       // st_blocks: 512-byte units
+}
+
+int main(void) {
+    char buf[4096] = {1};
+    int fd = open("dense", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    for (int i = 0; i < 256; i++)                          // 1 MiB, every block written
+        write(fd, buf, sizeof(buf));
+    close(fd);
+
+    fd = open("sparse", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    write(fd, buf, sizeof(buf));                           // first block
+    lseek(fd, 1L << 30, SEEK_SET);                         // jump 1 GiB ahead
+    write(fd, buf, sizeof(buf));                           // last block
+    close(fd);
+
+    show("dense");
+    show("sparse");
+    return 0;
+}
+```
+
+---
+
+### example | **sparse files**
+
+```C
+/* file size vs. blocks actually allocated: a dense file and a sparse one (deck 23) */
+#include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+
+static void show(const char *path) {
+    struct stat st;
+    stat(path, &st);
+    printf("%-8s inode %-9lu size %11lld B   allocated %8lld KiB\n",
+           path, (unsigned long)st.st_ino, (long long)st.st_size,
+           (long long)st.st_blocks * 512 / 1024);       // st_blocks: 512-byte units
+}
+
+int main(void) {
+    char buf[4096] = {1};
+    int fd = open("dense", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    for (int i = 0; i < 256; i++)                          // 1 MiB, every block written
+        write(fd, buf, sizeof(buf));
+    close(fd);
+
+    fd = open("sparse", O_CREAT | O_TRUNC | O_WRONLY, 0644);
+    write(fd, buf, sizeof(buf));                           // first block
+    lseek(fd, 1L << 30, SEEK_SET);                         // jump 1 GiB ahead
+    write(fd, buf, sizeof(buf));                           // last block
+    close(fd);
+
+    show("dense");
+    show("sparse");
+    return 0;
+}
+```
+
+---
+
+what will it print?
+
+---
+
+### example | **sparse files** | **results**
+
+```
+$ ./sparse_stat
+dense    inode 33689164  size     1048576 B   allocated     1024 KiB
+sparse   inode 33689165  size  1073745920 B   allocated        8 KiB
+```
+
+---
+
+### example | **sparse files** | **results**
+
+| file | size | allocated |
+|---|---|---|
+| <scb>dense</scb> | <scb>1</scb> MiB | <scb>1</scb> MiB |
+
+---
+
+### example | **sparse files** | **results**
+
+| file | size | allocated |
+|---|---|---|
+| <scb>dense</scb> | <scb>1</scb> MiB | <scb>1</scb> MiB |
+| <scb>sparse</scb> | **<scb>1</scb> GiB** | **<scb>8</scb> KiB** |
+||
+
+---
+
+### example | **sparse files** | **results**
+
+| file | size | allocated |
+|---|---|---|
+| <scb>dense</scb> | <scb>1</scb> MiB | <scb>1</scb> MiB |
+| <scb>sparse</scb> | **<scb>1</scb> GiB** | **<scb>8</scb> KiB** |
+
+index entry <scb>0</scb> &rarr; **no** block &rarr; reads return zeros!
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** |
+| **file size**? | <scb>4</scb> KiB blocks &rarr; TiBs | |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** |
+| **file size**? | <scb>4</scb> KiB blocks &rarr; TiBs | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** |
+| **file size**? | <scb>4</scb> KiB blocks &rarr; TiBs | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| **space**? | index blocks only for **big** files | |
+
+---
+
+### combined | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **small** files? | direct blocks only | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **sequential** access? | prefetch index while reading data | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **random** access? | may walk <scb>1</scb>&ndash;<scb>3</scb> index levels | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** |
+| **file size**? | <scb>4</scb> KiB blocks &rarr; TiBs | **<span style="background-color: green; color: white;">&nbsp; huge &nbsp;</span>** |
+| **space**? | index blocks only for **big** files | **<span style="background-color: green; color: white;">&nbsp; low &nbsp;</span>** |
+||
+
+---
+
+### indices | **summary**
+
+| index | sequential | random | growth/fragmentation |
+|---|---|---|---|
+| **contiguous** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+
+---
+
+### indices | **summary**
+
+| index | sequential | random | growth/fragmentation |
+|---|---|---|---|
+| **contiguous** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **linked** | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### indices | **summary**
+
+| index | sequential | random | growth/fragmentation |
+|---|---|---|---|
+| **contiguous** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **linked** | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **radix trie** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; size limit &nbsp;</span>** |
+
+---
+
+### indices | **summary**
+
+| index | sequential | random | growth/fragmentation |
+|---|---|---|---|
+| **contiguous** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **linked** | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **radix trie** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; size limit &nbsp;</span>** |
+| **multilevel** | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** | **<span style="background-color: darkorange; color: white;">&nbsp; N+1 reads &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+
+---
+
+### indices | **summary**
+
+| index | sequential | random | growth/fragmentation |
+|---|---|---|---|
+| **contiguous** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; bad &nbsp;</span>** |
+| **linked** | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; terrible &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **radix trie** | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkred; color: white;">&nbsp; size limit &nbsp;</span>** |
+| **multilevel** | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** | **<span style="background-color: darkorange; color: white;">&nbsp; N+1 reads &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+| **combined** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** | **<span style="background-color: darkorange; color: white;">&nbsp; ok &nbsp;</span>** | **<span style="background-color: green; color: white;">&nbsp; great &nbsp;</span>** |
+||
+
+---
+
+## free space **tracking**
+
+---
+
+### free space | **when?**
+
+allocate blocks when:
+
+- file/directory **created**
+
+---
+
+### free space | **when?**
+
+allocate blocks when:
+
+- file/directory **created**
+- file/directory **grows** [<scb>write()</scb>, <scb>mkdir</scb>]
+
+---
+
+### free space | **when?**
+
+allocate blocks when:
+
+- file/directory **created**
+- file/directory **grows** [<scb>write()</scb>, <scb>mkdir</scb>]
+
+how do we **find** free blocks?
+
+---
+
+### two kinds of **free space tracking**
+
+1. linked list
+2. bitmap
+
+---
+
+### free space | **linked list**
+
+same as <scb>malloc()</scb>'s free list!
+
+---
+
+### free space | **linked list**
+
+<img src="./img/fs_indexing/free_list.png" height="560">
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | |
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| <scb>N</scb> blocks? | <scb>N</scb> serial disk reads + update head | |
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| <scb>N</scb> blocks? | <scb>N</scb> serial disk reads + update head | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| <scb>N</scb> blocks? | <scb>N</scb> serial disk reads + update head | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **contiguous** blocks? | list **not** sorted by address | |
+
+---
+
+### free list | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | pointers live **in** free blocks | **<span style="background-color: green; color: white;">&nbsp; none &nbsp;</span>** |
+| <scb>N</scb> blocks? | <scb>N</scb> serial disk reads + update head | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **contiguous** blocks? | list **not** sorted by address | **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
+||
+
+---
+
+### free space | **linked list**
+
+rarely used &rarr; a thought **exercise**
+
+---
+
+### free space | **bitmap**
+
+one **bit** per block &rarr; <scb>1</scb> = in use
+
+---
+
+### free space | **bitmap**
+
+<img src="./img/fs_indexing/free_bitmap.png" height="560">
+
+---
+
+how much space does it take?
+
+---
+
+how much space does it take?
+
+- one bit per <scb>4</scb> KiB block
+
+---
+
+how much space does it take?
+
+- one bit per <scb>4</scb> KiB block
+
+$$\frac{1}{4096 \cdot 8} \approx 0.003\%$$ &rarr; <scb>1</scb> TiB disk &rarr; <scb>32</scb> MiB bitmap
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | |
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| <scb>N</scb> blocks? | scan bitmap [often **cached**] | |
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| <scb>N</scb> blocks? | scan bitmap [often **cached**] | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| <scb>N</scb> blocks? | scan bitmap [often **cached**] | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **contiguous** blocks? | find a run of <scb>0</scb> bits | |
+
+---
+
+### bitmap | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>0.003</scb>% of disk | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| <scb>N</scb> blocks? | scan bitmap [often **cached**] | **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
+| **contiguous** blocks? | find a run of <scb>0</scb> bits | **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
+||
+
+---
+
+### free space | **bitmap**
+
+<center><div class="center" data-id="box" style="height: 75px; width: 1160px; background: orange;">
+contiguous allocation &rarr; makes <b>every</b> index faster
+</div></center>
+
+---
+
+### <scb>xv6</scb> | **bitmap**
+
+let's look at <scb>xv6</scb> &rarr; <scb>balloc()</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>balloc()</scb>
+
+```C [1|9-10|11-12|13|14-15|17-18]
+// fs.c [x86 xv6]: allocate a zeroed disk block.
+static uint
+balloc(uint dev)
+{
+  int b, bi, m;
+  struct buf *bp;
+
+  bp = 0;
+  for(b = 0; b < sb.size; b += BPB){
+    bp = bread(dev, BBLOCK(b, sb));
+    for(bi = 0; bi < BPB && b + bi < sb.size; bi++){
+      m = 1 << (bi % 8);
+      if((bp->data[bi/8] & m) == 0){  // Is block free?
+        bp->data[bi/8] |= m;  // Mark block in use.
+        log_write(bp);
+        brelse(bp);
+        bzero(dev, b + bi);
+        return b + bi;
+      }
+    }
+    brelse(bp);
+  }
+  panic("balloc: out of blocks");
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>balloc()</scb>
+
+```C
+// fs.c [x86 xv6]: allocate a zeroed disk block.
+static uint
+balloc(uint dev)
+{
+  int b, bi, m;
+  struct buf *bp;
+
+  bp = 0;
+  for(b = 0; b < sb.size; b += BPB){
+    bp = bread(dev, BBLOCK(b, sb));
+    for(bi = 0; bi < BPB && b + bi < sb.size; bi++){
+      m = 1 << (bi % 8);
+      if((bp->data[bi/8] & m) == 0){  // Is block free?
+        bp->data[bi/8] |= m;  // Mark block in use.
+        log_write(bp);
+        brelse(bp);
+        bzero(dev, b + bi);
+        return b + bi;
+      }
+    }
+    brelse(bp);
+  }
+  panic("balloc: out of blocks");
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>balloc()</scb>
+
+first-fit **scan** of the bitmap
+
+- first <scb>0</scb> bit &rarr; set it &rarr; return block
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+<img src="./img/fs_indexing/xv6_layout.png" height="380">
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+| **log** | <scb>2</scb>&ndash;<scb>31</scb> | crash consistency [later] |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+| **log** | <scb>2</scb>&ndash;<scb>31</scb> | crash consistency [later] |
+| **inodes** | <scb>32</scb>&ndash;<scb>57</scb> | <scb>200</scb> inodes, <scb>8</scb> per block |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+| **log** | <scb>2</scb>&ndash;<scb>31</scb> | crash consistency [later] |
+| **inodes** | <scb>32</scb>&ndash;<scb>57</scb> | <scb>200</scb> inodes, <scb>8</scb> per block |
+| **bitmap** | <scb>58</scb> | <scb>1</scb> bit per block |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+| **log** | <scb>2</scb>&ndash;<scb>31</scb> | crash consistency [later] |
+| **inodes** | <scb>32</scb>&ndash;<scb>57</scb> | <scb>200</scb> inodes, <scb>8</scb> per block |
+| **bitmap** | <scb>58</scb> | <scb>1</scb> bit per block |
+| **data** | <scb>59</scb>&ndash;<scb>999</scb> | <scb>941</scb> blocks |
+||
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| region | blocks | holds |
+|---|---|---|
+| **boot** | <scb>0</scb> | boot loader |
+| **super** | <scb>1</scb> | sizes + where each region starts |
+| **log** | <scb>2</scb>&ndash;<scb>31</scb> | crash consistency [later] |
+| **inodes** | <scb>32</scb>&ndash;<scb>57</scb> | <scb>200</scb> inodes, <scb>8</scb> per block |
+| **bitmap** | <scb>58</scb> | <scb>1</scb> bit per block |
+| **data** | <scb>59</scb>&ndash;<scb>999</scb> | <scb>941</scb> blocks |
+
+<font size="6">[<scb>mkfs.c</scb>: <scb>FSSIZE 1000</scb>, <scb>BSIZE 512</scb>, <scb>NINODES 200</scb>, <scb>LOGSIZE 30</scb>]</font>
+
+---
+
+### **perspective**
+
+how many disk accesses to open <scb>/root/bar.txt</scb>?
+
+---
+
+### **perspective**
+
+how many disk accesses to open <scb>/root/bar.txt</scb>?
+
+<font size="6">[hint &rarr; worse than you think!]</font>
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<img src="./img/fs_indexing/open_path_1.png" height="380">
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<img src="./img/fs_indexing/open_path_2.png" height="380">
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<img src="./img/fs_indexing/open_path_3.png" height="380">
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<scb>7</scb> **serial** reads:
+
+- disk &rarr; ~<scb>100</scb> serial accesses per second
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<scb>7</scb> **serial** reads:
+
+- disk &rarr; ~<scb>100</scb> serial accesses per second
+- <scb>7</scb> &times; <scb>10</scb> ms &rarr; **<scb>70</scb> ms** for one <scb>open()</scb>!
+
+---
+
+### perspective | <scb>open("/root/bar.txt")</scb>
+
+<scb>7</scb> **serial** reads:
+
+- disk &rarr; ~<scb>100</scb> serial accesses per second
+- <scb>7</scb> &times; <scb>10</scb> ms &rarr; **<scb>70</scb> ms** for one <scb>open()</scb>!
+- bigger directories &rarr; even **more** reads
+
+---
+
+### **perspective**
+
+<center><div class="center" data-id="box" style="height: 75px; width: 1138px; background: orange;">
+why we keep <b>inodes, dentries, blocks</b> in memory!
+</div></center>
+
+---
+
+### file system indexing | **summary**
+
+| question | answer | trade-off |
+|---|---|---|
+| where is a **file**'s data? | inode &rarr; **index** | sequential, random, size |
+
+---
+
+### file system indexing | **summary**
+
+| question | answer | trade-off |
+|---|---|---|
+| where is a **file**'s data? | inode &rarr; **index** | sequential, random, size |
+| where is a **directory**'s data? | inode &rarr; <scb>&lt;name, inode #&gt;</scb> entries | lookup speed |
+
+---
+
+### file system indexing | **summary**
+
+| question | answer | trade-off |
+|---|---|---|
+| where is a **file**'s data? | inode &rarr; **index** | sequential, random, size |
+| where is a **directory**'s data? | inode &rarr; <scb>&lt;name, inode #&gt;</scb> entries | lookup speed |
+| where is **free space**? | **bitmap** | finds contiguous runs |
+
+---
+
+### file system indexing | **summary**
+
+| question | answer | trade-off |
+|---|---|---|
+| where is a **file**'s data? | inode &rarr; **index** | sequential, random, size |
+| where is a **directory**'s data? | inode &rarr; <scb>&lt;name, inode #&gt;</scb> entries | lookup speed |
+| where is **free space**? | **bitmap** | finds contiguous runs |
+| how do we hide the disk? | **caches** + **contiguity** | memory, consistency |
+||
+
+---
+
+everything &rarr; optimized for **physical** disk characteristics!
+
+---
+
+everything &rarr; optimized for **physical** disk characteristics!
+
+- **spatial locality** &rarr; rotation, not seeks
+- **parallel** requests &rarr; one sweep of the head
+
+---
+
+## additional **topics**
+
+---
+
+### additional **topics**
+
+1. linked allocation &rarr; **start** + **end**
+2. **FAT** &rarr; file allocation table
+3. **indexed** allocation &rarr; offset arithmetic
+4. **UFS**/ext2 &rarr; combined index in practice
+5. **extents**
+
+---
+
+### linked | **start + end**
+
+directory entry &rarr; <scb>&lt;start, end&gt;</scb>
+
+<img src="./img/fs_indexing/linked_end.png" height="540">
+
+---
+
+### linked | **start + end**
+
+| operation | cost | verdict |
+|---|---|---|
+| **append** | go **straight** to last block |  |
+
+---
+
+### linked | **start + end**
+
+| operation | cost | verdict |
+|---|---|---|
+| **append** | go **straight** to last block | **<span style="background-color: green; color: white;">&nbsp; O(1) &nbsp;</span>** |
+
+---
+
+### linked | **start + end**
+
+| operation | cost | verdict |
+|---|---|---|
+| **append** | go **straight** to last block | **<span style="background-color: green; color: white;">&nbsp; O(1) &nbsp;</span>** |
+| **read** block <scb>k</scb> | still walk <scb>k</scb> blocks from start |  |
+
+---
+
+### linked | **start + end**
+
+| operation | cost | verdict |
+|---|---|---|
+| **append** | go **straight** to last block | **<span style="background-color: green; color: white;">&nbsp; O(1) &nbsp;</span>** |
+| **read** block <scb>k</scb> | still walk <scb>k</scb> blocks from start | **<span style="background-color: darkred; color: white;">&nbsp; O(k) &nbsp;</span>** |
+||
+
+---
+
+### **FAT** | file allocation table
+
+- **special** region at start of disk
+
+---
+
+### **FAT** | file allocation table
+
+- **special** region at start of disk
+- **one** entry per disk block
+
+---
+
+### **FAT** | file allocation table
+
+- **special** region at start of disk
+- **one** entry per disk block
+- entry <scb>i</scb> &rarr; **next** block after block <scb>i</scb>
+
+---
+
+### **FAT** | file allocation table
+
+- **special** region at start of disk
+- **one** entry per disk block
+- entry <scb>i</scb> &rarr; **next** block after block <scb>i</scb>
+- chain lives in the **table** &rarr; not in data blocks
+
+---
+
+### FAT | **chain in table**
+
+<img src="./img/fs_indexing/fat_1.png" height="560">
+
+---
+
+### FAT | **chain in table**
+
+<img src="./img/fs_indexing/fat_2.png" height="560">
+
+---
+
+so, what do we **gain** over linked?
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** |  |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access |  |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** |  |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** | **<span style="background-color: green; color: white;">&nbsp; no extra I/O &nbsp;</span>** |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** | **<span style="background-color: green; color: white;">&nbsp; no extra I/O &nbsp;</span>** |
+| **sequential**? | know next blocks **before** reading data <br> &rarr; parallel requests |  |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** | **<span style="background-color: green; color: white;">&nbsp; no extra I/O &nbsp;</span>** |
+| **sequential**? | know next blocks **before** reading data <br> &rarr; parallel requests | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** | **<span style="background-color: green; color: white;">&nbsp; no extra I/O &nbsp;</span>** |
+| **sequential**? | know next blocks **before** reading data <br> &rarr; parallel requests | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| seeks vs **rotation**? | blocks still **anywhere** |  |
+
+---
+
+### FAT | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| **space**? | <scb>4</scb> B per block <br> data blocks stay **full** | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| read **one** block? | FAT cached in memory <br> &rarr; **1** disk access | **<span style="background-color: green; color: white;">&nbsp; 1 access &nbsp;</span>** |
+| read block <scb>k</scb>? | walk <scb>k</scb> entries **in memory** | **<span style="background-color: green; color: white;">&nbsp; no extra I/O &nbsp;</span>** |
+| **sequential**? | know next blocks **before** reading data <br> &rarr; parallel requests | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| seeks vs **rotation**? | blocks still **anywhere** | **<span style="background-color: darkred; color: white;">&nbsp; seeks &nbsp;</span>** |
+||
+
+[FAT **not** cached &rarr; extra disk reads to walk it <br> <scb>128</scb> entries per <scb>512</scb> B FAT sector]
+
+---
+
+### FAT | **real numbers** [FAT32]
+
+| volume | cluster | clusters | FAT size |
+|---|---|---|---|
+| <scb>32</scb> GiB | <scb>16</scb> KiB | <scb>2,097,152</scb> | <scb>8</scb> MiB per copy |
+
+- entry &rarr; <scb>4</scb> B [<scb>28</scb> bits used]
+
+---
+
+### FAT | **real numbers** [FAT32]
+
+| volume | cluster | clusters | FAT size |
+|---|---|---|---|
+| <scb>32</scb> GiB | <scb>16</scb> KiB | <scb>2,097,152</scb> | <scb>8</scb> MiB per copy |
+
+- entry &rarr; <scb>4</scb> B [<scb>28</scb> bits used]
+- **two** copies of FAT &rarr; redundancy
+
+---
+
+### FAT | **real numbers** [FAT32]
+
+| volume | cluster | clusters | FAT size |
+|---|---|---|---|
+| <scb>32</scb> GiB | <scb>16</scb> KiB | <scb>2,097,152</scb> | <scb>8</scb> MiB per copy |
+
+- entry &rarr; <scb>4</scb> B [<scb>28</scb> bits used]
+- **two** copies of FAT &rarr; redundancy
+- max file &rarr; <scb>4</scb> GiB &minus; <scb>1</scb> B [<scb>32</scb>-bit size field]
+
+---
+
+### FAT | **real numbers** [FAT32]
+
+still **everywhere** &rarr; USB sticks, SD cards, EFI boot partitions!
+
+see [File Allocation Table](https://en.wikipedia.org/wiki/File_Allocation_Table)
+
+---
+
+### indexed **allocation**
+
+- index **block** &rarr; array of block locations
+
+---
+
+### indexed **allocation**
+
+- index **block** &rarr; array of block locations
+- directory/inode &rarr; points to index block
+
+---
+
+### indexed **allocation**
+
+<img src="./img/fs_indexing/indexed_1.png" height="540">
+
+<font size="6">[radix trie, with index in its **own** block]</font>
+
+---
+
+### example | **offset 365**
+
+block = <scb>100</scb> B, index holds <scb>10</scb> entries:
+
+- max file &rarr; $100 \times 10 = 1000$ B
+
+---
+
+### example | **offset 365**
+
+block = <scb>100</scb> B, index holds <scb>10</scb> entries:
+
+- max file &rarr; $100 \times 10 = 1000$ B
+- which block holds offset <scb>365</scb>?
+
+---
+
+### example | **offset 365**
+
+<img src="./img/fs_indexing/indexed_2.png" height="540">
+
+---
+
+### example | **offset 365**
+
+$$\text{entry} = \lfloor 365 / 100 \rfloor = 3 \qquad \text{byte} = 365 \bmod 100 = 65$$
+
+entry <scb>3</scb> &rarr; disk block <scb>10</scb>
+
+---
+
+### example | **offset 0xBEEF**
+
+block = $2^{12}$ B, index holds $2^{8}$ entries:
+
+- max file &rarr; $2^{12} \times 2^{8} = 2^{20}$ B = <scb>1</scb> MiB
+
+---
+
+### example | **offset 0xBEEF**
+
+block = $2^{12}$ B, index holds $2^{8}$ entries:
+
+- max file &rarr; $2^{12} \times 2^{8} = 2^{20}$ B = <scb>1</scb> MiB
+- which entry holds offset <scb>0xBEEF</scb>?
+
+---
+
+### example | **offset 0xBEEF**
+
+<img src="./img/fs_indexing/offset_split.png" height="380">
+
+Note:
+- The ODP's "Values larger than 2^12 = 0xB000" means: the bits ABOVE the low 12 bits (0xBEEF >> 12 = 0xB) select the index entry; the low 12 bits (0xEEF) are the byte offset in the block. Computed: entry 11, byte 3823.
+
+---
+
+### example | **offset 0xBEEF**
+
+<img src="./img/fs_indexing/offset_split.png" height="380">
+
+same idea as **page tables**!
+
+- high bits &rarr; index entry
+- low bits &rarr; offset
+
+---
+
+### **UFS**/ext2 | combined index
+
+<img src="./img/fs_indexing/combined_2.png" height="600">
+
+---
+
+### **UFS**/ext2 | combined index
+
+| file system | year | index |
+|---|---|---|
+| **UFS** [BSD FFS] | <scb>1984</scb> | <scb>12</scb> direct + single/double/triple indirect |
+
+---
+
+### **UFS**/ext2 | combined index
+
+| file system | year | index |
+|---|---|---|
+| **UFS** [BSD FFS] | <scb>1984</scb> | <scb>12</scb> direct + single/double/triple indirect |
+| **ext2** | <scb>1993</scb> | **same** combined index |
+
+---
+
+### **UFS**/ext2 | combined index
+
+| file system | year | index |
+|---|---|---|
+| **UFS** [BSD FFS] | <scb>1984</scb> | <scb>12</scb> direct + single/double/triple indirect |
+| **ext2** | <scb>1993</scb> | **same** combined index |
+| **ext3** | <scb>2001</scb> | same index + **journal** |
+
+---
+
+### **UFS**/ext2 | combined index
+
+| file system | year | index |
+|---|---|---|
+| **UFS** [BSD FFS] | <scb>1984</scb> | <scb>12</scb> direct + single/double/triple indirect |
+| **ext2** | <scb>1993</scb> | **same** combined index |
+| **ext3** | <scb>2001</scb> | same index + **journal** |
+| **ext4** | <scb>2008</scb> | **extents** [old index still readable] |
+||
+
+---
+
+### **UFS**/ext2 | combined index
+
+see [McKusick et al., "_A Fast File System for UNIX_", 1984](https://dl.acm.org/doi/10.1145/989.990)
+
+---
+
+### **extents**
+
+- index entry &rarr; <scb>&lt;base, length&gt;</scb> <br> instead of <scb>&lt;base&gt;</scb>
+
+---
+
+### **extents**
+
+- index entry &rarr; <scb>&lt;base, length&gt;</scb> <br> instead of <scb>&lt;base&gt;</scb>
+- works with **any** index above
+
+---
+
+### **extents**
+
+- index entry &rarr; <scb>&lt;base, length&gt;</scb> <br> instead of <scb>&lt;base&gt;</scb>
+- works with **any** index above
+- read <scb>length</scb> blocks &rarr; **no** seeks!
+
+---
+
+### **extents**
+
+<img src="./img/fs_indexing/extents_1.png" height="540">
+
+---
+
+### example | **extent lookup**
+
+where is file block <scb>9</scb>?
+
+---
+
+### example | **extent lookup**
+
+<img src="./img/fs_indexing/extents_2.png" height="540">
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks |  |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block |  |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| **random** access? | find the run first <br> [binary search] |  |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| **random** access? | find the run first <br> [binary search] | **<span style="background-color: darkorange; color: white;">&nbsp; harder &nbsp;</span>** |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| **random** access? | find the run first <br> [binary search] | **<span style="background-color: darkorange; color: white;">&nbsp; harder &nbsp;</span>** |
+| entry **size**? | ext4: <scb>12</scb> B vs <scb>4</scb> B pointer |  |
+
+---
+
+### extents | **evaluation**
+
+| question | answer | verdict |
+|---|---|---|
+| seeks vs **rotation**? | whole runs, **no** seeks | **<span style="background-color: green; color: white;">&nbsp; good &nbsp;</span>** |
+| **index** size? | **one** entry per run, not per block | **<span style="background-color: green; color: white;">&nbsp; small &nbsp;</span>** |
+| **random** access? | find the run first <br> [binary search] | **<span style="background-color: darkorange; color: white;">&nbsp; harder &nbsp;</span>** |
+| entry **size**? | ext4: <scb>12</scb> B vs <scb>4</scb> B pointer | **<span style="background-color: darkred; color: white;">&nbsp; bigger &nbsp;</span>** |
+||
+
+---
+
+### extents | **ext4**
+
+recall &rarr; <scb>big.bin</scb> on ext4: <scb>(0-1279):2065-3344</scb>
+
+- **one** extent for all <scb>1280</scb> blocks
+
+---
+
+### extents | **ext4**
+
+recall &rarr; <scb>big.bin</scb> on ext4: <scb>(0-1279):2065-3344</scb>
+
+- **one** extent for all <scb>1280</scb> blocks
+- file block <scb>1000</scb> &rarr; $2065 + 1000 = 3065$
+
+---
+
+### extents | **ext4**
+
+recall &rarr; <scb>big.bin</scb> on ext4: <scb>(0-1279):2065-3344</scb>
+
+- **one** extent for all <scb>1280</scb> blocks
+- file block <scb>1000</scb> &rarr; $2065 + 1000 = 3065$
+- inode holds **4** extents [<scb>60</scb> B = <scb>12</scb> B header + <scb>4</scb> &times; <scb>12</scb> B]
+
+---
+
+### extents | **ext4**
+
+recall &rarr; <scb>big.bin</scb> on ext4: <scb>(0-1279):2065-3344</scb>
+
+- **one** extent for all <scb>1280</scb> blocks
+- file block <scb>1000</scb> &rarr; $2065 + 1000 = 3065$
+- inode holds **4** extents [<scb>60</scb> B = <scb>12</scb> B header + <scb>4</scb> &times; <scb>12</scb> B]
+- max extent &rarr; <scb>32768</scb> blocks = <scb>128</scb> MiB [<scb>4</scb> KiB blocks]
+
+---
+
+**next topic** &rarr; file systems | **devices** [SSDs]
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>

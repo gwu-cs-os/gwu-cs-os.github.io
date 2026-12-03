@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **crash consistency**
+### file systems
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| file systems | what |
+|---|---|
+| **API** | <scb>open()</scb>, <scb>read()</scb>, <scb>write()</scb>, <scb>rename()</scb> |
+
+---
+
+| file systems | what |
+|---|---|
+| **API** | <scb>open()</scb>, <scb>read()</scb>, <scb>write()</scb>, <scb>rename()</scb> |
+| **indexing** | inodes &rarr; blocks of a file |
+
+---
+
+| file systems | what |
+|---|---|
+| **API** | <scb>open()</scb>, <scb>read()</scb>, <scb>write()</scb>, <scb>rename()</scb> |
+| **indexing** | inodes &rarr; blocks of a file |
+| **devices** | blocks on disk/SSD <br> buffer cache |
+||
+
+---
+
+today &rarr; what happens when the power goes **out**?
+
+---
+
+what if we unexpectedly lose **power**?
+
+---
+
+what if we unexpectedly lose **power**?
+
+- CPU + DRAM &rarr; lose **all** state
+
+---
+
+what if we unexpectedly lose **power**?
+
+- CPU + DRAM &rarr; lose **all** state
+    - DRAM refreshed every <scb>64</scb> ms &rarr; no power, no refresh!
+- **non-volatile** storage &rarr; keeps data across power cycles
+
+Note:
+- Correction to the lecture: it says DRAM needs 30 ms refreshes. The JEDEC refresh window is 64 ms (32 ms at high temperature); without power the refresh stops and the contents decay.
+
+---
+
+great, so just store **everything** on disk, right?
+
+---
+
+great, so just store **everything** on disk, right?
+
+understanding the problem &rarr; the **hard** part!
+
+---
+
+[same issues for **rotating** disks and **SSDs** &rarr; we'll just say "disk"]
+
+---
+
+let's look at a **simple** file system
+
+---
+
+### simple file system | **layout**
+
+<img src="./img/fs_consistency/layout_1.png" height="500">
+
+---
+
+### simple file system | **layout**
+
+<img src="./img/fs_consistency/layout_1.png" height="380">
+
+- **inode** bitmap + **block** bitmap &rarr; start of disk
+
+---
+
+### simple file system | **layout**
+
+<img src="./img/fs_consistency/layout_1.png" height="380">
+
+- **inode** bitmap + **block** bitmap &rarr; start of disk
+- inodes &rarr; simple **in-inode** index of <scb>N</scb> blocks
+
+---
+
+### simple file system | **layout**
+
+<img src="./img/fs_consistency/layout_1.png" height="380">
+
+- **inode** bitmap + **block** bitmap &rarr; start of disk
+- inodes &rarr; simple **in-inode** index of <scb>N</scb> blocks
+    - <scb>perm</scb>, <scb>sz</scb>, <scb>data[...]</scb>
+
+---
+
+### simple file system | **layout**
+
+<img src="./img/fs_consistency/layout_2.png" height="500">
+
+bit **set** &rarr; inode/block **in use**
+
+---
+
+### consider | <scb>read()</scb>
+
+---
+
+### consider | <scb>read()</scb>
+
+```C
+i    = read_blk(inode_blk);
+data = read_blk(i.data[0]);
+```
+
+<img src="./img/fs_consistency/read_1.png" height="420">
+
+---
+
+### consider | <scb>read()</scb>
+
+```C
+i    = read_blk(inode_blk);
+data = read_blk(i.data[0]);
+```
+
+<img src="./img/fs_consistency/read_2.png" height="420">
+
+---
+
+### consider | <scb>read()</scb>
+
+what if we **crash** in between?
+
+---
+
+### consider | <scb>read()</scb>
+
+<img src="./img/fs_consistency/read_3.png" height="500">
+
+---
+
+### consider | <scb>read()</scb>
+
+<img src="./img/fs_consistency/read_3.png" height="380">
+
+reads &rarr; **never** modify disk &rarr; nothing to break!
+
+---
+
+what about <scb>write()</scb>?
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+```C [1|2-3|4|5]
+block_bm_alloc(N);                      // 1. bitmap: block N in use
+inode.size   += sz;
+inode.data[1] = N;
+update_block(N, data);                  // 2. data block
+update_inode(inode.num, inode);         // 3. inode
+```
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+```C
+block_bm_alloc(N);                      // 1. bitmap: block N in use
+inode.size   += sz;
+inode.data[1] = N;
+update_block(N, data);                  // 2. data block
+update_inode(inode.num, inode);         // 3. inode
+```
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+<img src="./img/fs_consistency/append_0.png" height="440">
+
+before &rarr; file has **one** data block
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+<img src="./img/fs_consistency/append_1.png" height="400">
+
+| write | block | what changes |
+|---|---|---|
+| 1 | block **bitmap** | <scb>N</scb> &rarr; in use |
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+<img src="./img/fs_consistency/append_2.png" height="400">
+
+| write | block | what changes |
+|---|---|---|
+| 1 | block **bitmap** | <scb>N</scb> &rarr; in use |
+| 2 | **data** block <scb>N</scb> | new contents |
+
+---
+
+### consider | <scb>write(data, sz)</scb> [append]
+
+<img src="./img/fs_consistency/append_3.png" height="400">
+
+| write | block | what changes |
+|---|---|---|
+| 1 | block **bitmap** | <scb>N</scb> &rarr; in use |
+| 2 | **data** block <scb>N</scb> | new contents |
+| 3 | **inode** | <scb>size</scb> + pointer to <scb>N</scb> |
+||
+
+---
+
+**three** block writes for **one** append
+
+---
+
+**three** block writes for **one** append
+
+what if we **crash** in between?
+
+---
+
+### append | **crash!**
+
+bitmap written, **nothing else**
+
+<img src="./img/fs_consistency/crash_B.png" height="440">
+
+---
+
+### append | **crash!**
+
+bitmap written, **nothing else**
+
+<img src="./img/fs_consistency/crash_B.png" height="300">
+
+- block <scb>N</scb> marked **used**
+- **nobody** points to it &rarr; never freed!
+
+---
+
+### append | **crash!**
+
+bitmap + data written, **no inode**
+
+<img src="./img/fs_consistency/crash_BD.png" height="440">
+
+---
+
+### append | **crash!**
+
+bitmap + data written, **no inode**
+
+<img src="./img/fs_consistency/crash_BD.png" height="300">
+
+- data **initialized**...
+- ...but **unreachable** from any file
+
+---
+
+what if we **reorder** the writes?
+
+---
+
+what if we **reorder** the writes?
+
+inode **first**, bitmap **last**
+
+---
+
+### append | **crash!**
+
+inode written, **nothing else**
+
+<img src="./img/fs_consistency/crash_I.png" height="440">
+
+---
+
+### append | **crash!**
+
+inode written, **nothing else**
+
+<img src="./img/fs_consistency/crash_I.png" height="300">
+
+- inode &rarr; points to **free** block [dangling pointer]
+- block **never** written &rarr; **garbage** in file
+- later allocated to **another** file &rarr; two files share it!
+
+---
+
+### append | **crash!**
+
+inode + data written, **no bitmap**
+
+<img src="./img/fs_consistency/crash_ID.png" height="440">
+
+---
+
+### append | **crash!**
+
+inode + data written, **no bitmap**
+
+<img src="./img/fs_consistency/crash_ID.png" height="300">
+
+- data **fine** for now...
+- ...bitmap says <scb>N</scb> is **free**
+- next allocation **overwrites** it!
+
+---
+
+so...is there a **safe** order?
+
+---
+
+so...is there a **safe** order?
+
+let's **enumerate** every case!
+
+---
+
+### all crash states | <scb>crash_states.c</scb>
+
+```C [1-3|10|12|13|14|15]
+/* append one block to a file = 3 block writes: bitmap (B), data (D), inode (I).
+ * a crash can leave ANY subset of them on disk (the buffer cache / disk may reorder).
+ * enumerate all 2^3 subsets and check the file-system invariants. */
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    printf("B D I | after crash\n");
+    for (int m = 0; m < 8; m++) {
+        int B = m >> 2 & 1, D = m >> 1 & 1, I = m & 1;    // 1 = that write reached the disk
+        char msg[128] = "";
+        if (B && !I) strcat(msg, D ? "LEAK + untracked data  " : "LEAK  ");     // allocated, unreferenced
+        if (I && !B) strcat(msg, "DANGLING: points to free block  ");          // referenced, not allocated
+        if (I && !D) strcat(msg, "GARBAGE: uninitialized data  ");             // referenced, never written
+        if (!msg[0]) strcat(msg, I ? "ok: append complete" : "ok: append lost");
+        for (int k = strlen(msg); k > 0 && msg[k - 1] == ' '; k--) msg[k - 1] = 0;   // trim
+        printf("%d %d %d | %s\n", B, D, I, msg);
+    }
+    return 0;
+}
+```
+
+---
+
+### all crash states | <scb>crash_states.c</scb>
+
+```C
+/* append one block to a file = 3 block writes: bitmap (B), data (D), inode (I).
+ * a crash can leave ANY subset of them on disk (the buffer cache / disk may reorder).
+ * enumerate all 2^3 subsets and check the file-system invariants. */
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    printf("B D I | after crash\n");
+    for (int m = 0; m < 8; m++) {
+        int B = m >> 2 & 1, D = m >> 1 & 1, I = m & 1;    // 1 = that write reached the disk
+        char msg[128] = "";
+        if (B && !I) strcat(msg, D ? "LEAK + untracked data  " : "LEAK  ");     // allocated, unreferenced
+        if (I && !B) strcat(msg, "DANGLING: points to free block  ");          // referenced, not allocated
+        if (I && !D) strcat(msg, "GARBAGE: uninitialized data  ");             // referenced, never written
+        if (!msg[0]) strcat(msg, I ? "ok: append complete" : "ok: append lost");
+        for (int k = strlen(msg); k > 0 && msg[k - 1] == ' '; k--) msg[k - 1] = 0;   // trim
+        printf("%d %d %d | %s\n", B, D, I, msg);
+    }
+    return 0;
+}
+```
+
+---
+
+how many of the <scb>8</scb> states are **ok**?
+
+---
+
+### all crash states | **output**
+
+```
+$ ./crash_states
+B D I | after crash
+0 0 0 | ok: append lost
+0 0 1 | DANGLING: points to free block  GARBAGE: uninitialized data
+0 1 0 | ok: append lost
+0 1 1 | DANGLING: points to free block
+1 0 0 | LEAK
+1 0 1 | GARBAGE: uninitialized data
+1 1 0 | LEAK + untracked data
+1 1 1 | ok: append complete
+```
+
+<font size="6">[64-bit ARM, <sc>Linux</sc>, gcc -O2]</font>
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **bitmap** | **garbage** data |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **bitmap** | **garbage** data | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **bitmap** | **garbage** data | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **data** | **dangling** pointer |  |
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **bitmap** | **garbage** data | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **data** | **dangling** pointer | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+||
+
+---
+
+### all crash states | **results**
+
+| reached disk | after crash | file system |
+|---|---|---|
+| **none** | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **data** only | append lost | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **all three** | append complete | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| bitmap [+ data] | **leak** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **inode** only | **dangling** + **garbage** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **bitmap** | **garbage** data | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| inode + **data** | **dangling** pointer | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+||
+
+<br>
+
+<center><div class="center" data-id="box" style="height: 75px; width: 764px; background: orange;">
+only <b>3</b> of <b>8</b> states are safe!
+</div></center>
+
+---
+
+so, what's the **best** order?
+
+---
+
+so, what's the **best** order?
+
+1. data &rarr; 2. bitmap &rarr; 3. inode
+
+---
+
+so, what's the **best** order?
+
+1. data &rarr; 2. bitmap &rarr; 3. inode
+
+worst case &rarr; a **leak** [harmless, but still **inconsistent**]
+
+Note:
+- Beyond the lecture: no ordering of the three writes is safe for every crash; data -> bitmap -> inode only fails as a leak, which fsck can reclaim. Soft updates (McKusick & Ganger, USENIX 1999) generalize careful ordering.
+
+---
+
+[careful ordering of metadata writes &rarr; [soft updates](https://www.usenix.org/legacy/event/usenix99/full_papers/mckusick/mckusick.pdf) in BSD FFS]
+
+---
+
+an even **worse** example...
+
+---
+
+### consider | <scb>rename()</scb> [called by <scb>mv</scb>]
+
+<img src="./img/fs_consistency/rename_0.png" height="440">
+
+<scb>$ mv a/b c/</scb>
+
+---
+
+### consider | <scb>rename()</scb> [called by <scb>mv</scb>]
+
+<img src="./img/fs_consistency/rename_1.png" height="440">
+
+goal &rarr; <scb>b</scb> lives in <scb>c</scb>
+
+---
+
+### consider | <scb>rename()</scb>
+
+```C [1|2]
+rem_dir_inode(inode_a, "b");             // 1. remove b from a
+add_dir_inode(inode_c, "b", inode_b);    // 2. add b to c
+```
+
+---
+
+### consider | <scb>rename()</scb>
+
+```C
+rem_dir_inode(inode_a, "b");             // 1. remove b from a
+add_dir_inode(inode_c, "b", inode_b);    // 2. add b to c
+```
+
+**two** directory updates
+
+---
+
+### rename | **crash!**
+
+remove **first**, crash before add
+
+<img src="./img/fs_consistency/rename_rm.png" height="440">
+
+---
+
+### rename | **crash!**
+
+remove **first**, crash before add
+
+<img src="./img/fs_consistency/rename_rm.png" height="300">
+
+- <scb>b</scb> &rarr; **gone** from file system
+    - if <scb>b</scb> is a directory &rarr; whole **subtree** lost!
+
+---
+
+### rename | **crash!**
+
+add **first**, crash before remove
+
+<img src="./img/fs_consistency/rename_add.png" height="440">
+
+---
+
+### rename | **crash!**
+
+add **first**, crash before remove
+
+<img src="./img/fs_consistency/rename_add.png" height="300">
+
+- <scb>b</scb> &rarr; reachable from **both** <scb>a</scb> and <scb>c</scb>
+- link count &rarr; still <scb>1</scb>
+    - delete one name &rarr; inode **freed**, other name **dangles**!
+
+---
+
+**either** order &rarr; broken file system!
+
+---
+
+but wait...do writes even reach the disk **in order**?
+
+---
+
+### crash timing | **buffer cache**
+
+<img src="./img/fs_consistency/cache_layers.png" height="500">
+
+---
+
+### crash timing | **buffer cache**
+
+<img src="./img/fs_consistency/cache_layers.png" height="300">
+
+- **buffer cache** &rarr; writes back blocks in **any** order
+
+---
+
+### crash timing | **buffer cache**
+
+<img src="./img/fs_consistency/cache_layers.png" height="300">
+
+- **buffer cache** &rarr; writes back blocks in **any** order
+- disk/SSD **write cache** &rarr; reorders **again**!
+
+---
+
+### crash timing | **buffer cache**
+
+<img src="./img/fs_consistency/cache_layers.png" height="300">
+
+- **buffer cache** &rarr; writes back blocks in **any** order
+- disk/SSD **write cache** &rarr; reorders **again**!
+- **any** subset of pending writes &rarr; may be on disk at crash
+
+Note:
+- Beyond the lecture: the OS buffer cache is not the only reorderer. Disk/SSD volatile write caches reorder too; Linux file systems issue cache-flush/FUA requests (REQ_PREFLUSH/REQ_FUA) to order journal commits.
+
+---
+
+### crash timing | **buffer cache**
+
+need an order? &rarr; **flush**
+
+- <scb>fsync()</scb> [applications]
+- cache **flush**/**FUA** commands [file system &rarr; device]
+
+---
+
+## crash **consistency**
+
+---
+
+upon crashing &rarr; file system must be in a **<span style="background-color: darkred; color: white;">&nbsp; valid state &nbsp;</span>**
+
+---
+
+### crash consistency | **valid state**
+
+valid state:
+
+- **no** wasted space [leaks]
+
+---
+
+### crash consistency | **valid state**
+
+valid state:
+
+- **no** wasted space [leaks]
+- **no** lost or doubly referenced files/directories
+
+---
+
+### crash consistency | **valid state**
+
+valid state:
+
+- **no** wasted space [leaks]
+- **no** lost or doubly referenced files/directories
+- file/directory data &rarr; **properly** updated
+
+---
+
+**consistency** &rarr; invariants on a data structure
+
+---
+
+**consistency** &rarr; invariants on a data structure
+
+_e.g._ circular doubly linked list:
+
+<scb>n->next->prev == n</scb> &rarr; for **every** node <scb>n</scb>
+
+---
+
+**consistency** &rarr; invariants on a data structure
+
+_e.g._ circular doubly linked list:
+
+<scb>n->next->prev == n</scb> &rarr; for **every** node <scb>n</scb>
+
+- **broken** while we update it
+- must **hold** whenever someone looks!
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+| **multiple** references to one data block | two owners of one object |
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+| **multiple** references to one data block | two owners of one object |
+| **free** block referenced | dangling pointer |
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+| **multiple** references to one data block | two owners of one object |
+| **free** block referenced | dangling pointer |
+| allocated block **not** referenced | memory leak |
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+| **multiple** references to one data block | two owners of one object |
+| **free** block referenced | dangling pointer |
+| allocated block **not** referenced | memory leak |
+| **illogical** inode/index contents | corrupted data structure |
+
+---
+
+### crash consistency | **invalid states**
+
+| invalid state | like in C... |
+|---|---|
+| **references** to inode &ne; link count | wrong reference count |
+| **multiple** references to one data block | two owners of one object |
+| **free** block referenced | dangling pointer |
+| allocated block **not** referenced | memory leak |
+| **illogical** inode/index contents | corrupted data structure |
+| reference to **uninitialized** block | uninitialized variable |
+||
+
+---
+
+how can we design the file system so that we can:
+
+---
+
+how can we design the file system so that we can:
+
+1. **fix up** any inconsistent state?
+
+---
+
+how can we design the file system so that we can:
+
+1. **fix up** any inconsistent state?
+2. **avoid** any inconsistent state?
+
+---
+
+ideally &rarr; **atomic** updates
+
+---
+
+ideally &rarr; **atomic** updates
+
+$$f(\text{consistent state}) \rightarrow \text{consistent state}$$
+
+---
+
+ideally &rarr; **atomic** updates
+
+$$f(\text{consistent state}) \rightarrow \text{consistent state}$$
+
+many block writes &rarr; **all** at once, or **none** at all
+
+---
+
+### three kinds of **solutions**
+
+---
+
+### three kinds of **solutions**
+
+1. <scb>fsck</scb> &rarr; let it break, **fix** at boot
+
+---
+
+### three kinds of **solutions**
+
+1. <scb>fsck</scb> &rarr; let it break, **fix** at boot
+2. **journaling** &rarr; write a log **first**
+
+---
+
+### three kinds of **solutions**
+
+1. <scb>fsck</scb> &rarr; let it break, **fix** at boot
+2. **journaling** &rarr; write a log **first**
+3. **copy-on-write** &rarr; never overwrite in place
+
+---
+
+## solution 1 | <scb>fsck</scb>
+
+---
+
+let inconsistencies **happen**...
+
+---
+
+let inconsistencies **happen**...
+
+...fix them up at **boot**!
+
+---
+
+### fsck | **walk all inodes**
+
+| check | detects | fix |
+|---|---|---|
+| blocks referenced vs. block **bitmap** | free bitmap wrong | rebuild bitmap |
+
+---
+
+### fsck | **walk all inodes**
+
+| check | detects | fix |
+|---|---|---|
+| blocks referenced vs. block **bitmap** | free bitmap wrong | rebuild bitmap |
+| references vs. inode **link count** | double links, no links | fix count <br> orphans &rarr; <scb>lost+found</scb> |
+
+---
+
+### fsck | **walk all inodes**
+
+| check | detects | fix |
+|---|---|---|
+| blocks referenced vs. block **bitmap** | free bitmap wrong | rebuild bitmap |
+| references vs. inode **link count** | double links, no links | fix count <br> orphans &rarr; <scb>lost+found</scb> |
+| block claimed by **>1** inode | shared blocks | **copy** the block |
+||
+
+---
+
+so...is <scb>fsck</scb> good enough?
+
+---
+
+### fsck | **cons**
+
+- **can't** fix everything
+
+---
+
+### fsck | **cons**
+
+- **can't** fix everything
+    - which file **really** owned the shared block?
+
+---
+
+### fsck | **cons**
+
+- **can't** fix everything
+    - which file **really** owned the shared block?
+- **slow** &rarr; reads **all** metadata
+
+---
+
+### fsck | **cons**
+
+- **can't** fix everything
+    - which file **really** owned the shared block?
+- **slow** &rarr; reads **all** metadata
+    - multi-TB disks &rarr; **hours** at boot!
+
+---
+
+[e2fsck &rarr; passes 1-5 + 1B-1D for duplicate blocks; see [e2fsck(8)](https://man7.org/linux/man-pages/man8/e2fsck.8.html)]
+
+---
+
+## solution 2 | **journaling**
+
+---
+
+[_e.g._ <scb>ext3</scb> &rarr; <scb>ext2</scb> + a journal]
+
+---
+
+### journaling | **two stages**
+
+break modifications into **two** stages:
+
+1. write changes **to be made** &rarr; into a **log** [journal]
+
+---
+
+### journaling | **two stages**
+
+break modifications into **two** stages:
+
+1. write changes **to be made** &rarr; into a **log** [journal]
+2. make changes &rarr; to inodes/data **on disk**
+
+---
+
+### journaling | **two stages**
+
+break modifications into **two** stages:
+
+1. write changes **to be made** &rarr; into a **log** [journal]
+2. make changes &rarr; to inodes/data **on disk**
+
+journal &rarr; also **on disk** [ring buffer at start]
+
+---
+
+let's journal <scb>mv a/b c/</scb>
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_0.png" height="360">
+
+journal &rarr; empty, nothing in flight
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_1.png" height="360">
+
+1. **TxB** &rarr; transaction begins [which blocks]
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_2.png" height="360">
+
+2. log new <scb>a'</scb> [<scb>b</scb> removed]
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_3.png" height="360">
+
+3. log new <scb>c'</scb> [<scb>b</scb> added]
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_4.png" height="360">
+
+4. **TxE** &rarr; **<span style="background-color: darkred; color: white;">&nbsp; commit &nbsp;</span>** [written only after 1-3 are **on disk**]
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_5.png" height="360">
+
+5. **checkpoint** &rarr; write <scb>a'</scb> home
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_6.png" height="360">
+
+6. **checkpoint** &rarr; write <scb>c'</scb> home
+
+---
+
+### journaling | <scb>mv a/b c/</scb>
+
+<img src="./img/fs_consistency/journal_7.png" height="360">
+
+7. **free** the log entry
+
+---
+
+what about crashes...
+
+---
+
+what about crashes...
+
+1. **during** file system updates?
+
+---
+
+what about crashes...
+
+1. **during** file system updates?
+2. **between** journal and file system updates?
+
+---
+
+what about crashes...
+
+1. **during** file system updates?
+2. **between** journal and file system updates?
+3. **during** logging?
+
+---
+
+### journaling | **crash during FS updates**
+
+<img src="./img/fs_consistency/jcrash_fs.png" height="420">
+
+---
+
+### journaling | **crash during FS updates**
+
+<img src="./img/fs_consistency/jcrash_fs.png" height="300">
+
+- boot &rarr; read log &rarr; **committed**
+- **replay** &rarr; write <scb>a'</scb>, <scb>c'</scb> home again
+
+---
+
+### journaling | **crash between journal and FS**
+
+<img src="./img/fs_consistency/jcrash_between.png" height="420">
+
+---
+
+### journaling | **crash between journal and FS**
+
+<img src="./img/fs_consistency/jcrash_between.png" height="300">
+
+- **committed** &rarr; replay **both** entries
+- doesn't matter how many home writes made it!
+
+---
+
+redo is **idempotent** &rarr; writing <scb>a'</scb> twice is fine!
+
+---
+
+### journaling | **crash during logging**
+
+<img src="./img/fs_consistency/jcrash_log.png" height="420">
+
+---
+
+### journaling | **crash during logging**
+
+<img src="./img/fs_consistency/jcrash_log.png" height="300">
+
+- **no** <scb>TxE</scb> &rarr; transaction never happened
+- file system **untouched** &rarr; old state
+
+---
+
+all or **nothing** &rarr; atomic!
+
+---
+
+how do we **detect** an incomplete log entry?
+
+---
+
+### journaling | **detect incomplete entries**
+
+1. write <scb>TxB</scb> + entries
+
+---
+
+### journaling | **detect incomplete entries**
+
+1. write <scb>TxB</scb> + entries
+2. **wait** until they are on disk [flush]
+
+---
+
+### journaling | **detect incomplete entries**
+
+1. write <scb>TxB</scb> + entries
+2. **wait** until they are on disk [flush]
+3. **then** write <scb>TxE</scb>
+
+---
+
+### journaling | **detect incomplete entries**
+
+1. write <scb>TxB</scb> + entries
+2. **wait** until they are on disk [flush]
+3. **then** write <scb>TxE</scb>
+
+[faster &rarr; **checksum** the entry, write <scb>TxE</scb> immediately &rarr; <scb>ext4</scb> <scb>journal_checksum</scb>]
+
+Note:
+- The lecture mentions checksums as the faster alternative; ext4 implements this as journal_checksum / journal_async_commit (commit block written without waiting, checksum verified at replay).
+
+---
+
+### journaling | **four groups of updates**
+
+<img src="./img/fs_consistency/jgroups.png" height="420">
+
+---
+
+### journaling | **four groups of updates**
+
+| group | writes | why |
+|---|---|---|
+| 1 | <scb>TxB</scb> + entries | log what **will** change |
+
+---
+
+### journaling | **four groups of updates**
+
+| group | writes | why |
+|---|---|---|
+| 1 | <scb>TxB</scb> + entries | log what **will** change |
+| 2 | <scb>TxE</scb> | **commit** point |
+
+---
+
+### journaling | **four groups of updates**
+
+| group | writes | why |
+|---|---|---|
+| 1 | <scb>TxB</scb> + entries | log what **will** change |
+| 2 | <scb>TxE</scb> | **commit** point |
+| 3 | file system updates | **checkpoint** to home locations |
+
+---
+
+### journaling | **four groups of updates**
+
+| group | writes | why |
+|---|---|---|
+| 1 | <scb>TxB</scb> + entries | log what **will** change |
+| 2 | <scb>TxE</scb> | **commit** point |
+| 3 | file system updates | **checkpoint** to home locations |
+| 4 | progress journal | **free** log space |
+||
+
+---
+
+let's **build** a tiny journal! [<scb>wal_demo.c</scb>]
+
+---
+
+### example | **toy journal** for <scb>mv a/b c/</scb>
+
+```C [1-3|48|50|51|53|60-61|62-63|86-89]
+/* toy write-ahead log (journal) for "mv a/b c/": crash after EVERY possible write, then recover.
+ * disk = array of blocks; a write is on disk the moment dwrite() returns 0.
+ * writes reach the disk in program order (a real FS issues flushes/barriers to get this). */
+#include <stdio.h>
+#include <string.h>
+
+#define BS 32                                      // tiny "blocks"
+enum { JHDR, J1, J2, JCOMMIT, DIR_A = 10, DIR_C = 11, NBLK = 16 };
+static char disk[NBLK][BS];
+
+struct hdr    { int txid, n, home[2]; };           // journal header  ("TxB")
+struct commit { int txid; unsigned sum; };         // commit record   ("TxE")
+
+static int writes, crash_at;                       // power fails after `crash_at` writes
+static int dwrite(int blk, const void *src) {
+    if (writes == crash_at) return -1;             // too late: power is gone
+    memcpy(disk[blk], src, BS);
+    writes++;
+    return 0;
+}
+
+static unsigned checksum(const char *x, const char *y) {
+    unsigned s = 5381;
+    for (int i = 0; i < BS; i++) s = s * 33 + (unsigned char)x[i];
+    for (int i = 0; i < BS; i++) s = s * 33 + (unsigned char)y[i];
+    return s;
+}
+
+static char A_old[BS] = "b", C_old[BS] = "", A_new[BS] = "", C_new[BS] = "b";
+
+static void reset(void) {
+    memset(disk, 0, sizeof disk);
+    memcpy(disk[DIR_A], A_old, BS);                // before: a/b exists, c/ empty
+    memcpy(disk[DIR_C], C_old, BS);
+    writes = 0;
+}
+
+static int mv_no_journal(int add_first) {
+    if (add_first) return dwrite(DIR_C, C_new) || dwrite(DIR_A, A_new);
+    return dwrite(DIR_A, A_new) || dwrite(DIR_C, C_new);
+}
+
+static int mv_journal(void) {
+    char b[BS] = {0};
+    struct hdr h = {1, 2, {DIR_A, DIR_C}};
+    struct commit c = {1, checksum(A_new, C_new)};
+    memcpy(b, &h, sizeof h);
+    if (dwrite(JHDR, b) || dwrite(J1, A_new) || dwrite(J2, C_new)) return -1;   // 1. log
+    memset(b, 0, BS); memcpy(b, &c, sizeof c);
+    if (dwrite(JCOMMIT, b)) return -1;                                       // 2. commit
+    if (dwrite(DIR_A, A_new) || dwrite(DIR_C, C_new)) return -1;             // 3. checkpoint
+    memset(b, 0, BS);
+    return dwrite(JHDR, b);                                                  // 4. free the log
+}
+
+static const char *recover(void) {                 // runs at boot
+    struct hdr h; struct commit c;
+    memcpy(&h, disk[JHDR], sizeof h);
+    memcpy(&c, disk[JCOMMIT], sizeof c);
+    if (h.txid == 0) return "empty log";
+    if (c.txid != h.txid || c.sum != checksum(disk[J1], disk[J2])) return "no commit: discard";
+    memcpy(disk[h.home[0]], disk[J1], BS);         // redo: copy logged blocks home
+    memcpy(disk[h.home[1]], disk[J2], BS);
+    return "committed: replay";
+}
+
+static void show(const char *last, const char *how) {
+    int refs = (strchr(disk[DIR_A], 'b') != 0) + (strchr(disk[DIR_C], 'b') != 0);
+    char a[8], c[8];
+    snprintf(a, sizeof a, "{%.4s}", disk[DIR_A]);
+    snprintf(c, sizeof c, "{%.4s}", disk[DIR_C]);
+    printf("  %-9s %-20s a=%-3s c=%-3s refs(b)=%d %s\n", last, how, a, c, refs,
+           refs == 1 ? "ok" : refs ? "DOUBLE!" : "LOST!");
+}
+
+int main(void) {
+    const char *nj[2][3] = {{"none", "rm a/b", "add c/b"}, {"none", "add c/b", "rm a/b"}};
+    const char *jw[8] = {"none", "TxB", "log a", "log c", "commit", "home a", "home c", "free log"};
+    for (int add_first = 0; add_first < 2; add_first++) {
+        printf("no journal, %s first [crash after write]\n", add_first ? "add" : "remove");
+        for (crash_at = 0; crash_at <= 2; crash_at++) {
+            reset(); mv_no_journal(add_first); show(nj[add_first][crash_at], "-");
+        }
+    }
+    printf("journal [crash after write]   [recovery at boot]\n");
+    for (crash_at = 0; crash_at <= 7; crash_at++) {
+        reset(); mv_journal();
+        const char *how = recover();               // reboot
+        show(jw[crash_at], how);
+    }
+    return 0;
+}
+```
+
+---
+
+### example | **toy journal** for <scb>mv a/b c/</scb>
+
+```C
+/* toy write-ahead log (journal) for "mv a/b c/": crash after EVERY possible write, then recover.
+ * disk = array of blocks; a write is on disk the moment dwrite() returns 0.
+ * writes reach the disk in program order (a real FS issues flushes/barriers to get this). */
+#include <stdio.h>
+#include <string.h>
+
+#define BS 32                                      // tiny "blocks"
+enum { JHDR, J1, J2, JCOMMIT, DIR_A = 10, DIR_C = 11, NBLK = 16 };
+static char disk[NBLK][BS];
+
+struct hdr    { int txid, n, home[2]; };           // journal header  ("TxB")
+struct commit { int txid; unsigned sum; };         // commit record   ("TxE")
+
+static int writes, crash_at;                       // power fails after `crash_at` writes
+static int dwrite(int blk, const void *src) {
+    if (writes == crash_at) return -1;             // too late: power is gone
+    memcpy(disk[blk], src, BS);
+    writes++;
+    return 0;
+}
+
+static unsigned checksum(const char *x, const char *y) {
+    unsigned s = 5381;
+    for (int i = 0; i < BS; i++) s = s * 33 + (unsigned char)x[i];
+    for (int i = 0; i < BS; i++) s = s * 33 + (unsigned char)y[i];
+    return s;
+}
+
+static char A_old[BS] = "b", C_old[BS] = "", A_new[BS] = "", C_new[BS] = "b";
+
+static void reset(void) {
+    memset(disk, 0, sizeof disk);
+    memcpy(disk[DIR_A], A_old, BS);                // before: a/b exists, c/ empty
+    memcpy(disk[DIR_C], C_old, BS);
+    writes = 0;
+}
+
+static int mv_no_journal(int add_first) {
+    if (add_first) return dwrite(DIR_C, C_new) || dwrite(DIR_A, A_new);
+    return dwrite(DIR_A, A_new) || dwrite(DIR_C, C_new);
+}
+
+static int mv_journal(void) {
+    char b[BS] = {0};
+    struct hdr h = {1, 2, {DIR_A, DIR_C}};
+    struct commit c = {1, checksum(A_new, C_new)};
+    memcpy(b, &h, sizeof h);
+    if (dwrite(JHDR, b) || dwrite(J1, A_new) || dwrite(J2, C_new)) return -1;   // 1. log
+    memset(b, 0, BS); memcpy(b, &c, sizeof c);
+    if (dwrite(JCOMMIT, b)) return -1;                                       // 2. commit
+    if (dwrite(DIR_A, A_new) || dwrite(DIR_C, C_new)) return -1;             // 3. checkpoint
+    memset(b, 0, BS);
+    return dwrite(JHDR, b);                                                  // 4. free the log
+}
+
+static const char *recover(void) {                 // runs at boot
+    struct hdr h; struct commit c;
+    memcpy(&h, disk[JHDR], sizeof h);
+    memcpy(&c, disk[JCOMMIT], sizeof c);
+    if (h.txid == 0) return "empty log";
+    if (c.txid != h.txid || c.sum != checksum(disk[J1], disk[J2])) return "no commit: discard";
+    memcpy(disk[h.home[0]], disk[J1], BS);         // redo: copy logged blocks home
+    memcpy(disk[h.home[1]], disk[J2], BS);
+    return "committed: replay";
+}
+
+static void show(const char *last, const char *how) {
+    int refs = (strchr(disk[DIR_A], 'b') != 0) + (strchr(disk[DIR_C], 'b') != 0);
+    char a[8], c[8];
+    snprintf(a, sizeof a, "{%.4s}", disk[DIR_A]);
+    snprintf(c, sizeof c, "{%.4s}", disk[DIR_C]);
+    printf("  %-9s %-20s a=%-3s c=%-3s refs(b)=%d %s\n", last, how, a, c, refs,
+           refs == 1 ? "ok" : refs ? "DOUBLE!" : "LOST!");
+}
+
+int main(void) {
+    const char *nj[2][3] = {{"none", "rm a/b", "add c/b"}, {"none", "add c/b", "rm a/b"}};
+    const char *jw[8] = {"none", "TxB", "log a", "log c", "commit", "home a", "home c", "free log"};
+    for (int add_first = 0; add_first < 2; add_first++) {
+        printf("no journal, %s first [crash after write]\n", add_first ? "add" : "remove");
+        for (crash_at = 0; crash_at <= 2; crash_at++) {
+            reset(); mv_no_journal(add_first); show(nj[add_first][crash_at], "-");
+        }
+    }
+    printf("journal [crash after write]   [recovery at boot]\n");
+    for (crash_at = 0; crash_at <= 7; crash_at++) {
+        reset(); mv_journal();
+        const char *how = recover();               // reboot
+        show(jw[crash_at], how);
+    }
+    return 0;
+}
+```
+
+---
+
+crash after **every** possible write &rarr; which states survive?
+
+---
+
+### example | **toy journal** | **output**
+
+```
+$ ./wal_demo
+no journal, remove first [crash after write]
+  none      -                    a={b} c={}  refs(b)=1 ok
+  rm a/b    -                    a={}  c={}  refs(b)=0 LOST!
+  add c/b   -                    a={}  c={b} refs(b)=1 ok
+no journal, add first [crash after write]
+  none      -                    a={b} c={}  refs(b)=1 ok
+  add c/b   -                    a={b} c={b} refs(b)=2 DOUBLE!
+  rm a/b    -                    a={}  c={b} refs(b)=1 ok
+journal [crash after write]   [recovery at boot]
+  none      empty log            a={b} c={}  refs(b)=1 ok
+  TxB       no commit: discard   a={b} c={}  refs(b)=1 ok
+  log a     no commit: discard   a={b} c={}  refs(b)=1 ok
+  log c     no commit: discard   a={b} c={}  refs(b)=1 ok
+  commit    committed: replay    a={}  c={b} refs(b)=1 ok
+  home a    committed: replay    a={}  c={b} refs(b)=1 ok
+  home c    committed: replay    a={}  c={b} refs(b)=1 ok
+  free log  empty log            a={}  c={b} refs(b)=1 ok
+```
+
+<font size="6">[64-bit ARM, <sc>Linux</sc>, gcc -O2]</font>
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** |  |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** |  |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **journal**, crash **before** commit | **old** state |  |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **journal**, crash **before** commit | **old** state | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **journal**, crash **before** commit | **old** state | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **journal**, crash **after** commit | **new** state [replay] |  |
+
+---
+
+### example | **toy journal** | **results**
+
+| mv a/b c/ | after crash + boot | file system |
+|---|---|---|
+| **no journal**, remove first | <scb>b</scb> **lost** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **no journal**, add first | <scb>b</scb> **twice** | **<span style="background-color: darkred; color: white;">&nbsp; broken &nbsp;</span>** |
+| **journal**, crash **before** commit | **old** state | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+| **journal**, crash **after** commit | **new** state [replay] | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** |
+||
+
+---
+
+what about <scb>xv6</scb>?
+
+---
+
+<scb>xv6</scb> &rarr; has a journal! [<scb>log.c</scb>]
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| block | contents |
+|---|---|
+| <scb>0</scb> | boot |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| block | contents |
+|---|---|
+| <scb>0</scb> | boot |
+| <scb>1</scb> | superblock |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| block | contents |
+|---|---|
+| <scb>0</scb> | boot |
+| <scb>1</scb> | superblock |
+| <scb>2</scb>..<scb>31</scb> | **log** [header + <scb>29</scb> blocks] |
+
+---
+
+### <scb>xv6</scb> | **disk layout**
+
+| block | contents |
+|---|---|
+| <scb>0</scb> | boot |
+| <scb>1</scb> | superblock |
+| <scb>2</scb>..<scb>31</scb> | **log** [header + <scb>29</scb> blocks] |
+| ... | inodes, bitmap, data |
+||
+
+---
+
+### <scb>xv6</scb> | **log header**
+
+```C [2|3]
+struct logheader {
+  int n;
+  int block[LOGSIZE];
+};
+```
+
+---
+
+### <scb>xv6</scb> | **log header**
+
+```C
+struct logheader {
+  int n;
+  int block[LOGSIZE];
+};
+```
+
+- **physical** redo log &rarr; whole **blocks**
+- header &rarr; **home** block numbers
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+```C [5|6|7|8-9]
+static void
+commit()
+{
+  if (log.lh.n > 0) {
+    write_log();     // Write modified blocks from cache to log
+    write_head();    // Write header to disk -- the real commit
+    install_trans(); // Now install writes to home locations
+    log.lh.n = 0;
+    write_head();    // Erase the transaction from the log
+  }
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+```C
+static void
+commit()
+{
+  if (log.lh.n > 0) {
+    write_log();     // Write modified blocks from cache to log
+    write_head();    // Write header to disk -- the real commit
+    install_trans(); // Now install writes to home locations
+    log.lh.n = 0;
+    write_head();    // Erase the transaction from the log
+  }
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+| xv6 | journaling step |
+|---|---|
+| <scb>write_log()</scb> | **TxB** + entries |
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+| xv6 | journaling step |
+|---|---|
+| <scb>write_log()</scb> | **TxB** + entries |
+| <scb>write_head()</scb> [<scb>n > 0</scb>] | **TxE** &rarr; commit |
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+| xv6 | journaling step |
+|---|---|
+| <scb>write_log()</scb> | **TxB** + entries |
+| <scb>write_head()</scb> [<scb>n > 0</scb>] | **TxE** &rarr; commit |
+| <scb>install_trans()</scb> | checkpoint |
+
+---
+
+### <scb>xv6</scb> | <scb>commit()</scb>
+
+| xv6 | journaling step |
+|---|---|
+| <scb>write_log()</scb> | **TxB** + entries |
+| <scb>write_head()</scb> [<scb>n > 0</scb>] | **TxE** &rarr; commit |
+| <scb>install_trans()</scb> | checkpoint |
+| <scb>write_head()</scb> [<scb>n = 0</scb>] | free log |
+||
+
+---
+
+### <scb>xv6</scb> | **at boot**
+
+```C [4|5|6-7]
+static void
+recover_from_log(void)
+{
+  read_head();
+  install_trans(); // if committed, copy from log to disk
+  log.lh.n = 0;
+  write_head(); // clear the log
+}
+```
+
+---
+
+### <scb>xv6</scb> | **at boot**
+
+```C
+static void
+recover_from_log(void)
+{
+  read_head();
+  install_trans(); // if committed, copy from log to disk
+  log.lh.n = 0;
+  write_head(); // clear the log
+}
+```
+
+header <scb>n = 0</scb> &rarr; nothing to replay
+
+---
+
+### <scb>xv6</scb> | **using the log** [<scb>filewrite()</scb>]
+
+```C [1|3|6]
+      begin_op();
+      ilock(f->ip);
+      if ((r = writei(f->ip, addr + i, f->off, n1)) > 0)
+        f->off += r;
+      iunlock(f->ip);
+      end_op();
+```
+
+---
+
+### <scb>xv6</scb> | **using the log** [<scb>filewrite()</scb>]
+
+```C
+      begin_op();
+      ilock(f->ip);
+      if ((r = writei(f->ip, addr + i, f->off, n1)) > 0)
+        f->off += r;
+      iunlock(f->ip);
+      end_op();
+```
+
+---
+
+### <scb>xv6</scb> | **using the log**
+
+- <scb>begin_op()</scb>/<scb>end_op()</scb> &rarr; bracket **every** FS system call
+
+---
+
+### <scb>xv6</scb> | **using the log**
+
+- <scb>begin_op()</scb>/<scb>end_op()</scb> &rarr; bracket **every** FS system call
+- <scb>log_write()</scb> replaces <scb>bwrite()</scb>
+
+---
+
+### <scb>xv6</scb> | **using the log**
+
+- <scb>begin_op()</scb>/<scb>end_op()</scb> &rarr; bracket **every** FS system call
+- <scb>log_write()</scb> replaces <scb>bwrite()</scb>
+- big writes &rarr; split: $\frac{10-1-1-2}{2} \times 512 = 1536$ bytes per transaction
+
+---
+
+but...what's the **catch**?
+
+---
+
+### journaling | **cons**
+
+- **every** block written **twice**
+
+---
+
+### journaling | **cons**
+
+- **every** block written **twice**
+    - first &rarr; journal
+    - then &rarr; home location
+
+---
+
+fix &rarr; journal only **metadata** [inodes, bitmaps, directories]
+
+---
+
+### <scb>ext3</scb>/<scb>ext4</scb> | **journaling modes**
+
+| mode | journals | crash effect |
+|---|---|---|
+| <scb>data=journal</scb> | metadata **+ data** | **slowest**, safest |
+
+---
+
+### <scb>ext3</scb>/<scb>ext4</scb> | **journaling modes**
+
+| mode | journals | crash effect |
+|---|---|---|
+| <scb>data=journal</scb> | metadata **+ data** | **slowest**, safest |
+| <scb>data=ordered</scb> [default] | metadata; data written **before** commit | no garbage in files |
+
+---
+
+### <scb>ext3</scb>/<scb>ext4</scb> | **journaling modes**
+
+| mode | journals | crash effect |
+|---|---|---|
+| <scb>data=journal</scb> | metadata **+ data** | **slowest**, safest |
+| <scb>data=ordered</scb> [default] | metadata; data written **before** commit | no garbage in files |
+| <scb>data=writeback</scb> | metadata only, **no** ordering | **fastest**; old/garbage data after crash |
+||
+
+Note:
+- Correction to the lecture: it says metadata-only journaling can leave corrupted file data. That is true only for data=writeback. ext3/ext4 default to data=ordered, which writes data blocks before committing the metadata that points to them, so files never point at garbage. ext3 also needs 'revoke' records for blocks freed and reused between metadata and data (the ODP's 'there be demons here').
+
+---
+
+[see [ext4 docs, data mode](https://docs.kernel.org/admin-guide/ext4.html)]
+
+---
+
+boot-time fixup &rarr; **replay** the log
+
+---
+
+boot-time fixup &rarr; **replay** the log
+
+seconds, not **hours** [no full <scb>fsck</scb>]
+
+---
+
+## solution 3 | **copy-on-write**
+
+---
+
+can we avoid writing **twice**?
+
+---
+
+### copy-on-write | **everything**
+
+- **never** overwrite in place
+
+---
+
+### copy-on-write | **everything**
+
+- **never** overwrite in place
+- write referenced data **first**...
+
+---
+
+### copy-on-write | **everything**
+
+- **never** overwrite in place
+- write referenced data **first**...
+- ...**then** data that references it
+
+---
+
+### copy-on-write | **everything**
+
+- **never** overwrite in place
+- write referenced data **first**...
+- ...**then** data that references it
+    - all the way **up** to the root
+
+---
+
+### copy-on-write | **tree**
+
+<img src="./img/fs_consistency/cow_0.png" height="460">
+
+---
+
+### copy-on-write | **tree**
+
+<img src="./img/fs_consistency/cow_0.png" height="360">
+
+<scb>a</scb>, <scb>b</scb>, <scb>c</scb> &rarr; directories; <scb>d</scb>, <scb>e</scb> &rarr; files
+
+---
+
+let's run <scb>$ mv /a/b/d /a/c/</scb>
+
+---
+
+### copy-on-write | <scb>mv /a/b/d /a/c/</scb>
+
+<img src="./img/fs_consistency/cow_1.png" height="460">
+
+1. **copy** <scb>b</scb>, <scb>c</scb> &rarr; <scb>b'</scb>, <scb>c'</scb>
+
+---
+
+### copy-on-write | <scb>mv /a/b/d /a/c/</scb>
+
+<img src="./img/fs_consistency/cow_2.png" height="460">
+
+2. <scb>a</scb> still points to **old** <scb>b</scb>, <scb>c</scb> &rarr; copy <scb>a</scb> &rarr; <scb>a'</scb>
+
+---
+
+### copy-on-write | <scb>mv /a/b/d /a/c/</scb>
+
+<img src="./img/fs_consistency/cow_3.png" height="460">
+
+3. **one** write &rarr; root points to <scb>a'</scb>
+
+---
+
+### copy-on-write | <scb>mv /a/b/d /a/c/</scb>
+
+<img src="./img/fs_consistency/cow_3.png" height="300">
+
+- crash **before** root write &rarr; old tree
+- crash **after** &rarr; new tree
+- **atomic**!
+
+---
+
+now, append to <scb>d</scb> &rarr; <scb>$ echo "the pawsident" >> /a/c/d</scb>
+
+---
+
+### copy-on-write | **append**
+
+<img src="./img/fs_consistency/cow_5.png" height="460">
+
+---
+
+### copy-on-write | **append**
+
+<img src="./img/fs_consistency/cow_5.png" height="300">
+
+- <scb>d</scb> changes &rarr; <scb>d'</scb>
+- **every** ancestor &rarr; copied [<scb>c''</scb>, <scb>a''</scb>]
+- unchanged subtrees &rarr; **shared** [<scb>b'</scb>]
+
+Note:
+- Correction to the ODP: it appends to /a/b/d and copies b'' and a''. After 'mv /a/b/d /a/c/', d lives in /a/c/, so the copies are d', c'' and a''; b' is unchanged and shared.
+
+---
+
+### copy-on-write | **tradeoffs**
+
+| pros | cons |
+|---|---|
+| **consistent** after every root update | copy all the way **up** &rarr; many writes |
+
+---
+
+### copy-on-write | **tradeoffs**
+
+| pros | cons |
+|---|---|
+| **consistent** after every root update | copy all the way **up** &rarr; many writes |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
+
+---
+
+### copy-on-write | **tradeoffs**
+
+| pros | cons |
+|---|---|
+| **consistent** after every root update | copy all the way **up** &rarr; many writes |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
+| writes are **parallel** [no ordering until root] | hard to keep data **contiguous** |
+
+---
+
+### copy-on-write | **tradeoffs**
+
+| pros | cons |
+|---|---|
+| **consistent** after every root update | copy all the way **up** &rarr; many writes |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
+| writes are **parallel** [no ordering until root] | hard to keep data **contiguous** |
+| **free** snapshots [keep old root!] |  |
+||
+
+---
+
+### copy-on-write | **real systems**
+
+| file system | how |
+|---|---|
+| [ZFS](https://openzfs.github.io/openzfs-docs/) | COW tree + checksums, snapshots |
+
+---
+
+### copy-on-write | **real systems**
+
+| file system | how |
+|---|---|
+| [ZFS](https://openzfs.github.io/openzfs-docs/) | COW tree + checksums, snapshots |
+| [btrfs](https://btrfs.readthedocs.io/) | COW B-trees, reference-counted extents |
+
+---
+
+### copy-on-write | **real systems**
+
+| file system | how |
+|---|---|
+| [ZFS](https://openzfs.github.io/openzfs-docs/) | COW tree + checksums, snapshots |
+| [btrfs](https://btrfs.readthedocs.io/) | COW B-trees, reference-counted extents |
+| [LFS](https://people.eecs.berkeley.edu/~brewer/cs262/LFS.pdf) [1991] | whole disk = log; **inode map** stops copies at the inode |
+
+---
+
+### copy-on-write | **real systems**
+
+| file system | how |
+|---|---|
+| [ZFS](https://openzfs.github.io/openzfs-docs/) | COW tree + checksums, snapshots |
+| [btrfs](https://btrfs.readthedocs.io/) | COW B-trees, reference-counted extents |
+| [LFS](https://people.eecs.berkeley.edu/~brewer/cs262/LFS.pdf) [1991] | whole disk = log; **inode map** stops copies at the inode |
+| APFS [Apple] | COW metadata, snapshots |
+||
+
+Note:
+- Corrections: the ODP's 'LSFS' / lecture's 'LBFS' is LFS, the log-structured file system (Rosenblum & Ousterhout, SOSP 1991); its inode map adds indirection so a change stops at the inode instead of copying up to the root. Garbage: LFS needs a segment cleaner (like JFFS); ZFS and btrfs instead free old blocks once no snapshot references them (block birth txg / extent reference counts), no compaction cleaner.
+
+---
+
+[combine COW + journal &rarr; COW for data, journal for in-place inode updates]
+
+---
+
+so far &rarr; file system **metadata** stays consistent
+
+---
+
+so far &rarr; file system **metadata** stays consistent
+
+...what about **my** file's contents?
+
+---
+
+_e.g._ update a config file &rarr; old **or** new, never a **mix**
+
+---
+
+### example | **atomic replace** [<scb>atomic_replace.c</scb>]
+
+```C [1-3|16-18|26|29|31]
+/* update a config file "in place" vs "write temp + fsync + rename": what does a crash leave behind?
+ * the crash here = process killed mid-update (SIGKILL). a power cut is worse: without fsync()
+ * even the temp file's data might never reach the disk. */
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static const char *OLD = "port=80;host=old.example";
+static const char *NEW = "port=8080;host=new.example";
+
+static void in_place(int crash) {
+    int fd = open("config.txt", O_WRONLY | O_TRUNC);       // old contents gone NOW
+    write(fd, NEW, 6);                                      // "port=8"
+    if (crash) raise(SIGKILL);
+    write(fd, NEW + 6, strlen(NEW) - 6);
+    close(fd);
+}
+
+static void atomic_replace(int crash) {
+    int fd = open("config.txt.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    write(fd, NEW, strlen(NEW));
+    fsync(fd);                                              // new version's data on disk
+    close(fd);
+    if (crash) raise(SIGKILL);
+    rename("config.txt.tmp", "config.txt");                 // atomic: old OR new, never a mix
+    int dir = open(".", O_RDONLY);
+    fsync(dir);                                             // make the rename itself durable
+    close(dir);
+}
+
+static void run(const char *what, void (*update)(int), int crash) {
+    int fd = open("config.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    write(fd, OLD, strlen(OLD));
+    close(fd);
+    if (fork() == 0) { update(crash); _exit(0); }
+    int st;
+    wait(&st);
+    char buf[64] = {0};
+    fd = open("config.txt", O_RDONLY);
+    read(fd, buf, sizeof buf - 1);
+    close(fd);
+    printf("%-28s %-8s -> config.txt = \"%s\"\n", what,
+           WIFSIGNALED(st) ? "KILLED" : "finished", buf);
+}
+
+int main(void) {
+    char dir[] = "/tmp/atomicXXXXXX";
+    if (!mkdtemp(dir) || chdir(dir) < 0) return 1;
+    printf("old: \"%s\"   new: \"%s\"\n", OLD, NEW);
+    run("in place, crash mid-write", in_place, 1);
+    run("temp+rename, crash early", atomic_replace, 1);
+    run("temp+rename, no crash", atomic_replace, 0);
+    return 0;
+}
+```
+
+---
+
+### example | **atomic replace** [<scb>atomic_replace.c</scb>]
+
+```C
+/* update a config file "in place" vs "write temp + fsync + rename": what does a crash leave behind?
+ * the crash here = process killed mid-update (SIGKILL). a power cut is worse: without fsync()
+ * even the temp file's data might never reach the disk. */
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static const char *OLD = "port=80;host=old.example";
+static const char *NEW = "port=8080;host=new.example";
+
+static void in_place(int crash) {
+    int fd = open("config.txt", O_WRONLY | O_TRUNC);       // old contents gone NOW
+    write(fd, NEW, 6);                                      // "port=8"
+    if (crash) raise(SIGKILL);
+    write(fd, NEW + 6, strlen(NEW) - 6);
+    close(fd);
+}
+
+static void atomic_replace(int crash) {
+    int fd = open("config.txt.tmp", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    write(fd, NEW, strlen(NEW));
+    fsync(fd);                                              // new version's data on disk
+    close(fd);
+    if (crash) raise(SIGKILL);
+    rename("config.txt.tmp", "config.txt");                 // atomic: old OR new, never a mix
+    int dir = open(".", O_RDONLY);
+    fsync(dir);                                             // make the rename itself durable
+    close(dir);
+}
+
+static void run(const char *what, void (*update)(int), int crash) {
+    int fd = open("config.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    write(fd, OLD, strlen(OLD));
+    close(fd);
+    if (fork() == 0) { update(crash); _exit(0); }
+    int st;
+    wait(&st);
+    char buf[64] = {0};
+    fd = open("config.txt", O_RDONLY);
+    read(fd, buf, sizeof buf - 1);
+    close(fd);
+    printf("%-28s %-8s -> config.txt = \"%s\"\n", what,
+           WIFSIGNALED(st) ? "KILLED" : "finished", buf);
+}
+
+int main(void) {
+    char dir[] = "/tmp/atomicXXXXXX";
+    if (!mkdtemp(dir) || chdir(dir) < 0) return 1;
+    printf("old: \"%s\"   new: \"%s\"\n", OLD, NEW);
+    run("in place, crash mid-write", in_place, 1);
+    run("temp+rename, crash early", atomic_replace, 1);
+    run("temp+rename, no crash", atomic_replace, 0);
+    return 0;
+}
+```
+
+---
+
+what does each crash leave behind?
+
+---
+
+### example | **atomic replace** | **output**
+
+```
+$ ./atomic_replace
+old: "port=80;host=old.example"   new: "port=8080;host=new.example"
+in place, crash mid-write    KILLED   -> config.txt = "port=8"
+temp+rename, crash early     KILLED   -> config.txt = "port=80;host=old.example"
+temp+rename, no crash        finished -> config.txt = "port=8080;host=new.example"
+```
+
+<font size="6">[64-bit ARM, <sc>Linux</sc>, gcc -O2]</font>
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> |  |
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> | **<span style="background-color: darkred; color: white;">&nbsp; mix &nbsp;</span>** |
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> | **<span style="background-color: darkred; color: white;">&nbsp; mix &nbsp;</span>** |
+| temp + rename, crash early | **old** file |  |
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> | **<span style="background-color: darkred; color: white;">&nbsp; mix &nbsp;</span>** |
+| temp + rename, crash early | **old** file | **<span style="background-color: green; color: white;">&nbsp; old &nbsp;</span>** |
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> | **<span style="background-color: darkred; color: white;">&nbsp; mix &nbsp;</span>** |
+| temp + rename, crash early | **old** file | **<span style="background-color: green; color: white;">&nbsp; old &nbsp;</span>** |
+| temp + rename, no crash | **new** file |  |
+
+---
+
+### example | **atomic replace** | **results**
+
+| update | config.txt | verdict |
+|---|---|---|
+| **in place**, crash mid-write | <scb>"port=8"</scb> | **<span style="background-color: darkred; color: white;">&nbsp; mix &nbsp;</span>** |
+| temp + rename, crash early | **old** file | **<span style="background-color: green; color: white;">&nbsp; old &nbsp;</span>** |
+| temp + rename, no crash | **new** file | **<span style="background-color: green; color: white;">&nbsp; new &nbsp;</span>** |
+||
+
+---
+
+### atomic replace | **recipe**
+
+1. write **temp** file
+
+---
+
+### atomic replace | **recipe**
+
+1. write **temp** file
+2. <scb>fsync()</scb> &rarr; its data on disk
+
+---
+
+### atomic replace | **recipe**
+
+1. write **temp** file
+2. <scb>fsync()</scb> &rarr; its data on disk
+3. <scb>rename()</scb> &rarr; atomic switch
+
+---
+
+### atomic replace | **recipe**
+
+1. write **temp** file
+2. <scb>fsync()</scb> &rarr; its data on disk
+3. <scb>rename()</scb> &rarr; atomic switch
+4. <scb>fsync()</scb> the **directory** &rarr; rename durable
+
+---
+
+<scb>rename()</scb> &rarr; the file system's **own** atomic update!
+
+---
+
+### **consistency** | in general
+
+---
+
+### **consistency** | in general
+
+separate:
+
+- **modifications** made to data [buffer cache]
+
+---
+
+### **consistency** | in general
+
+separate:
+
+- **modifications** made to data [buffer cache]
+- **final**, stored values [on disk]
+
+---
+
+### **consistency** | in general
+
+separate:
+
+- **modifications** made to data [buffer cache]
+- **final**, stored values [on disk]
+
+stored values &rarr; must obey data-structure **invariants**
+
+---
+
+### consistency | **distributed systems**
+
+<img src="./img/fs_consistency/dist_1.png" height="420">
+
+---
+
+### consistency | **distributed systems**
+
+<img src="./img/fs_consistency/dist_2.png" height="420">
+
+---
+
+### consistency | **everywhere**
+
+| domain | flavor of consistency |
+|---|---|
+| **file systems** | crash consistency |
+
+---
+
+### consistency | **everywhere**
+
+| domain | flavor of consistency |
+|---|---|
+| **file systems** | crash consistency |
+| **parallel** data structures | linearizability |
+
+---
+
+### consistency | **everywhere**
+
+| domain | flavor of consistency |
+|---|---|
+| **file systems** | crash consistency |
+| **parallel** data structures | linearizability |
+| **distributed** systems | replicas agree |
+
+---
+
+### consistency | **everywhere**
+
+| domain | flavor of consistency |
+|---|---|
+| **file systems** | crash consistency |
+| **parallel** data structures | linearizability |
+| **distributed** systems | replicas agree |
+| **databases** | ACID transactions |
+||
+
+---
+
+### crash consistency | **summary**
+
+---
+
+### crash consistency | **summary**
+
+| approach | idea | cost |
+|---|---|---|
+| <scb>fsck</scb> | fix **after** the crash | **slow** boot, can't fix all |
+
+---
+
+### crash consistency | **summary**
+
+| approach | idea | cost |
+|---|---|---|
+| <scb>fsck</scb> | fix **after** the crash | **slow** boot, can't fix all |
+| **journaling** | log **first**, then update | writes **twice** |
+
+---
+
+### crash consistency | **summary**
+
+| approach | idea | cost |
+|---|---|---|
+| <scb>fsck</scb> | fix **after** the crash | **slow** boot, can't fix all |
+| **journaling** | log **first**, then update | writes **twice** |
+| **copy-on-write** | never overwrite; switch root | copies **up** to root, garbage |
+
+---
+
+### crash consistency | **summary**
+
+| approach | idea | cost |
+|---|---|---|
+| <scb>fsck</scb> | fix **after** the crash | **slow** boot, can't fix all |
+| **journaling** | log **first**, then update | writes **twice** |
+| **copy-on-write** | never overwrite; switch root | copies **up** to root, garbage |
+| **apps** | temp + <scb>fsync()</scb> + <scb>rename()</scb> | must remember to <scb>fsync()</scb>! |
+||
+
+---
+
+goal &rarr; many block writes, **all** at once or **not** at all
+
+---
+
+<center><div class="center" data-id="box" style="height: 75px; width: 434px; background: orange;">
+<b>atomic</b> updates!
+</div></center>
+
+---
+
+**next topic** &rarr; security
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>
