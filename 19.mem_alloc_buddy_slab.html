@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **buddy and slab allocators**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| concept | details |
+|---|---|
+| <scb>malloc()</scb>/<scb>free()</scb> | **headers** + **freelists** |
+
+---
+
+| concept | details |
+|---|---|
+| <scb>malloc()</scb>/<scb>free()</scb> | **headers** + **freelists** |
+| power-of-two **bins** | fast <br> but **internal** fragmentation |
+
+---
+
+| concept | details |
+|---|---|
+| <scb>malloc()</scb>/<scb>free()</scb> | **headers** + **freelists** |
+| power-of-two **bins** | fast <br> but **internal** fragmentation |
+| **coalescing** | fights **external** fragmentation |
+||
+
+---
+
+how does the **kernel** _actually_ allocate memory?
+
+---
+
+## kernel memory **allocation**
+
+---
+
+
+<!-- .slide: data-background-color="white" -->
+
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/dimms.png" height="300">
+
+</div>
+
+<div>
+
+- physical memory &rarr; big **array** of bytes
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/dimms.png" height="300">
+
+</div>
+
+<div>
+
+- physical memory &rarr; big **array** of bytes
+- managed in **chunks** &rarr; pages [<scb>4 KiB </scb>]
+
+</div>
+</div>
+
+---
+
+<!-- .slide: data-background-color="white" -->
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc/dimms.png" height="300">
+
+</div>
+
+<div>
+
+- physical memory &rarr; big **array** of bytes
+- managed in **chunks** &rarr; <span style="background-color: darkred; color: white;">&nbsp;pages&nbsp;</span> [<scb>4 KiB </scb>]
+- **fixed** size of memory!
+
+</div>
+</div>
+
+---
+
+how can we **allocate** these chunks?
+
+---
+
+how can we **allocate** these chunks?
+
+- requests can be **larger** than <scb>4 KiB</scb>
+    - _e.g._ kernel stacks, DMA buffers
+
+---
+
+how can we **allocate** these chunks?
+
+- requests can be **larger** than <scb>4 KiB</scb>
+    - _e.g._ kernel stacks, DMA buffers
+- need **contiguous** pages!
+
+---
+
+
+how do we **track** which frames are free?
+
+
+---
+
+### kernel memory | **bitmap**
+
+---
+
+### kernel memory | **bitmap**
+
+array of bits &rarr; **one** per <scb>4 KiB</scb> frame
+
+---
+
+### kernel memory | **bitmap**
+
+array of bits &rarr; **one** per <scb>4 KiB</scb> frame
+
+|||
+|---|---|
+| <scb>1</scb> | allocated |
+| <scb>0</scb> | free |
+||
+
+---
+
+### kernel memory | **bitmap**
+
+array of bits &rarr; **one** per <scb>4 KiB</scb> frame
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+|||
+|---|---|
+| <scb>1</scb> | allocated |
+| <scb>0</scb> | free |
+||
+
+</div>
+
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/page_bitmap_1.png" height="380">
+
+</div>
+</div>
+
+
+---
+
+### kernel memory | **bitmap**
+
+allocate <scb>N</scb> frames &rarr; scan for <scb>N</scb> zeros in a row
+
+---
+
+_e.g._ <scb>N = 3</scb>
+
+<img src="./img/mem_alloc_buddy_slab/page_bitmap_2.png" height="380">
+
+---
+
+what does a bitmap **cost**?
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> |  |
+
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM |  |
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| **allocation** | **linear** scan &rarr; $O(n)$ <br> <scb>16 GiB</scb> &rarr; <scb>4M</scb> bits to scan! |  |
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| **allocation** | **linear** scan &rarr; $O(n)$ <br> <scb>16 GiB</scb> &rarr; <scb>4M</scb> bits to scan! | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| **allocation** | **linear** scan &rarr; $O(n)$ <br> <scb>16 GiB</scb> &rarr; <scb>4M</scb> bits to scan! | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **free** | clear <scb>N</scb> bits |  |
+
+---
+
+### bitmap | **costs**
+
+| cost | details | verdict |
+|---|---|---|
+| **memory** | 1 bit per <scb>4 KiB</scb> <br> $\frac{1}{32768}$ of RAM | **<span style="background-color: green; color: white;">&nbsp; tiny &nbsp;</span>** |
+| **allocation** | **linear** scan &rarr; $O(n)$ <br> <scb>16 GiB</scb> &rarr; <scb>4M</scb> bits to scan! | **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** |
+| **free** | clear <scb>N</scb> bits | **<span style="background-color: green; color: white;">&nbsp; cheap &nbsp;</span>** |
+||
+
+---
+
+so, can we do **better**?
+
+---
+
+## buddy **allocation**
+
+---
+
+### buddy **allocation**
+
+**power-of-2** allocator
+
+---
+
+### buddy **allocation**
+
+**power-of-2** allocator
+
+- start with a **given amount** of memory 
+  - _e.g._ <scb>256 KiB</scb>
+
+---
+
+### buddy **allocation**
+
+**power-of-2** allocator
+
+- start with a **given amount** of memory 
+  - _e.g._ <scb>256 KiB</scb>
+- allocation granularity &rarr; <scb>4 KiB</scb> [one page]
+
+---
+
+for a request:
+
+---
+
+for a request:
+
+1. round **up** to a power of 2
+
+---
+
+for a request:
+
+1. round **up** to a power of 2
+2. **recursively** split memory in half
+
+---
+
+for a request:
+
+1. round **up** to a power of 2
+2. **recursively** split memory in half
+3. until block is **smallest** one that fits
+
+---
+
+### buddy allocation | **a request**
+
+---
+
+### buddy allocation | **a request**
+
+request of size <scb>$s$</scb> 
+
+
+---
+
+### buddy allocation | **a request**
+
+request of size <scb>$s$</scb> &rarr; block of size <scb>$2^k$</scb>, 
+
+---
+
+### buddy allocation | **a request**
+
+request of size <scb>$s$</scb> &rarr; block of size <scb>$2^k$</scb>, 
+
+$$k = \lceil \log_2 s \rceil$$
+
+---
+
+### buddy allocation | **a request**
+
+request of size <scb>$s$</scb> &rarr; block of size <scb>$2^k$</scb>, where
+
+$$k = \lceil \log_2 s \rceil$$
+
+<br>
+
+two halves of a split &rarr; **<span style="background-color: darkred; color: white;">&nbsp; buddies &nbsp;</span>**
+
+---
+
+### example 
+
+- <scb>256 KiB</scb> pool
+- <scb>14 KiB</scb> request
+
+---
+
+### example | **256 KiB** pool
+
+pool of <scb>256 KiB</scb> &rarr; nothing allocated yet
+
+<img src="./img/mem_alloc_buddy_slab/buddy_0.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+<scb>14 KiB</scb> request
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+<scb>14 KiB</scb> request &rarr; round up to <scb>16 KiB</scb>
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+no <scb>16 KiB</scb> block &rarr; split <scb>256 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_1.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+still too big &rarr; split <scb>128 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_2.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+split <scb>64 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_3.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+split <scb>32 KiB</scb> &rarr; two <scb>16 KiB</scb> buddies
+
+<img src="./img/mem_alloc_buddy_slab/buddy_4.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+allocate first <scb>16 KiB</scb> block
+
+<img src="./img/mem_alloc_buddy_slab/buddy_5.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(14 KiB)</scb>
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_5.png" height="280">
+
+</div>
+
+<div>
+
+- <scb>4</scb> splits for **one** request
+- <scb>$16 - 14 = 2$ KiB</scb> wasted 
+- **internal** fragmentation
+
+</div>
+</div>
+
+---
+
+### example | <scb>buddy_alloc(70 KiB)</scb>
+
+<scb>70 KiB</scb> request
+
+
+---
+
+### example | <scb>buddy_alloc(70 KiB)</scb>
+
+<scb>70 KiB</scb> request &rarr; round up to <scb>128 KiB</scb>
+
+---
+
+### example | <scb>buddy_alloc(70 KiB)</scb>
+
+free <scb>128 KiB</scb> block exists &rarr; **no** split
+
+<img src="./img/mem_alloc_buddy_slab/buddy_6.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(70 KiB)</scb>
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_6.png" height="280">
+
+</div>
+
+<div>
+
+- <scb>$128-70=58$ KiB</scb> wasted!
+- <scb>45%</scb> of block
+
+</div>
+</div>
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+<scb>90 KiB</scb> &rarr; round up to <scb>128 KiB</scb>
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+is there **enough** free memory?
+
+<img src="./img/mem_alloc_buddy_slab/buddy_6.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+is there **enough** free memory?
+
+<scb>16 + 32 + 64 = 112 KiB</scb> free &rarr; **yes**!
+
+<img src="./img/mem_alloc_buddy_slab/buddy_7.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+## **...but it fails!**
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+free memory &rarr; **not in power of** <scb>2</scb>!
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+free memory &rarr; **not in power of** <scb>2</scb>!
+
+contiguous &rarr; not single "buddy-aligned" <scb>128 KiB</scb> block
+
+---
+
+free memory &rarr; **not in power of** <scb>2</scb>!
+
+contiguous &rarr; not single "buddy-aligned" <scb>128 KiB</scb> block
+
+**<span style="background-color: darkred; color: white;">&nbsp; external fragmentation &nbsp;</span>**
+
+---
+
+higher-order allocations &rarr; **difficult**
+
+---
+
+### costs?
+
+
+---
+
+### costs?
+
+- not really <scb>O(1)</scb>
+
+---
+
+### costs?
+
+- not really <scb>O(1)</scb>
+- we need to walk <scb>log(n)</scb> steps
+
+---
+
+### costs?
+
+- not really <scb>O(1)</scb>
+- we need to walk <scb>log(n)</scb> steps
+- still better than <scb>O(n)</scb>
+
+---
+
+so, how do we **fix** this?
+
+---
+
+so, how do we **fix** this?
+
+**coalesce** free buddies &rarr; back into a bigger block
+
+---
+
+- but **no** headers!
+
+---
+
+- but **no** headers!
+- allocate a power of <scb>2</scb> size
+
+---
+
+- but **no** headers!
+- allocate a power of <scb>2</scb> size
+  - **not** <scb>$2^n - header$</scb> size
+
+---
+
+### example | <scb>buddy_free(ptr, 16 KiB)</scb>
+
+---
+
+### example | <scb>buddy_free(ptr, 16 KiB)</scb>
+
+free <scb>16 KiB</scb> block
+
+<img src="./img/mem_alloc_buddy_slab/buddy_8.png" height="600">
+
+---
+
+### example | <scb>buddy_free(ptr, 16 KiB)</scb>
+
+its buddy is **free** &rarr; merge into <scb>32 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_9.png" height="600">
+
+---
+
+### example | <scb>buddy_free(ptr, 16 KiB)</scb>
+
+buddy free again &rarr; merge into <scb>64 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_10.png" height="600">
+
+---
+
+### example | <scb>buddy_free(ptr, 16 KiB)</scb>
+
+and again &rarr; merge into <scb>128 KiB</scb>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_11.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+try again...
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+try again...
+
+<img src="./img/mem_alloc_buddy_slab/buddy_11.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+free <scb>128 KiB</scb> block &rarr; **<span style="background-color: green; color: white;">&nbsp; success! &nbsp;</span>**
+
+<img src="./img/mem_alloc_buddy_slab/buddy_12.png" height="600">
+
+---
+
+### example | <scb>buddy_alloc(90 KiB)</scb>
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_12.png" height="280">
+
+</div>
+
+<div>
+
+- <scb>$128 - 90 = 38$ KiB</scb> wasted
+- **internal** fragmentation again!
+
+</div>
+</div>
+
+---
+
+how do we **find** a block's buddy?
+
+---
+
+### buddy allocation | **finding the buddy**
+
+block of size <scb>$2^k$</scb> at offset <scb>$a$</scb>:
+
+---
+
+### buddy allocation | **finding the buddy**
+
+block of size <scb>$2^k$</scb> at offset <scb>$a$</scb>:
+
+$$buddy(a) = a \oplus 2^k$$
+
+---
+
+### buddy allocation | **finding the buddy**
+
+block of size <scb>$2^k$</scb> at offset <scb>$a$</scb>:
+
+$$buddy(a) = a \oplus 2^k$$
+
+| block | buddy |
+|:---:|:---:|
+| <scb>16 KiB @0</scb> | <scb>@16</scb> |
+
+---
+
+### buddy allocation | **finding the buddy**
+
+block of size <scb>$2^k$</scb> at offset <scb>$a$</scb>:
+
+$$buddy(a) = a \oplus 2^k$$
+
+| block | buddy |
+|:---:|:---:|
+| <scb>16 KiB @0</scb> | <scb>@16</scb> |
+| <scb>32 KiB @0</scb> | <scb>@32</scb> |
+
+---
+
+### buddy allocation | **finding the buddy**
+
+block of size <scb>$2^k$</scb> at offset <scb>$a$</scb>:
+
+$$buddy(a) = a \oplus 2^k$$
+
+| block | buddy |
+|:---:|:---:|
+| <scb>16 KiB @0</scb> | <scb>@16</scb> |
+| <scb>32 KiB @0</scb> | <scb>@32</scb> |
+| <scb>64 KiB @0</scb> | <scb>@64</scb> |
+||
+
+---
+
+### buddy allocation | **finding the buddy**
+
+just flip **one** bit!
+
+<br>
+
+offsets &rarr; relative to **start** of pool
+
+---
+
+let's look at a `code` example 
+
+tiny buddy allocator [<scb>buddy_demo.c</scb>]
+
+---
+
+### buddy allocation | <scb>buddy_free()</scb>
+
+```C [1-2|3-4|5|6-7|8|9|10|11-15|16-17|19]
+/* the block cannot hold a header (it must stay a power of two), so the caller passes the size */
+void buddy_free(void *p, size_t sz) {
+    int o = order_for(sz);
+    size_t off = (char *)p - pool;
+    printf("buddy_free(@%zu, %zu KiB)\n", off / KiB, sz / KiB);
+    state[node_of(off, o)] = FREE;
+    dump("free");
+    while (o < MAX_ORDER) {
+        size_t buddy = off ^ ((size_t)1 << o);             /* buddy address: flip one bit */
+        if (state[node_of(buddy, o)] != FREE) break;
+        unlink_block(o, buddy);
+        state[node_of(off, o)] = state[node_of(buddy, o)] = NONE;
+        off &= ~((size_t)1 << o);
+        o++;
+        state[node_of(off, o)] = FREE;
+        printf("  merge with buddy @%zu -> %d KiB @%zu\n", buddy / KiB, (1 << o) / KiB, off / KiB);
+        dump("merge");
+    }
+    push(o, off);
+}
+```
+
+---
+
+### buddy allocation | <scb>buddy_free()</scb>
+
+```C
+/* the block cannot hold a header (it must stay a power of two), so the caller passes the size */
+void buddy_free(void *p, size_t sz) {
+    int o = order_for(sz);
+    size_t off = (char *)p - pool;
+    printf("buddy_free(@%zu, %zu KiB)\n", off / KiB, sz / KiB);
+    state[node_of(off, o)] = FREE;
+    dump("free");
+    while (o < MAX_ORDER) {
+        size_t buddy = off ^ ((size_t)1 << o);             /* buddy address: flip one bit */
+        if (state[node_of(buddy, o)] != FREE) break;
+        unlink_block(o, buddy);
+        state[node_of(off, o)] = state[node_of(buddy, o)] = NONE;
+        off &= ~((size_t)1 << o);
+        o++;
+        state[node_of(off, o)] = FREE;
+        printf("  merge with buddy @%zu -> %d KiB @%zu\n", buddy / KiB, (1 << o) / KiB, off / KiB);
+        dump("merge");
+    }
+    push(o, off);
+}
+```
+
+---
+
+what will it print?
+
+---
+
+### buddy allocation | **output**
+
+```
+$ gcc -O2 -Wall -o buddy_demo buddy_demo.c
+$ ./buddy_demo | grep -v STATE
+buddy_alloc(14 KiB) -> needs a 16 KiB block
+  split 256 KiB @0 -> 128 KiB @0 + 128 KiB @128
+  split 128 KiB @0 -> 64 KiB @0 + 64 KiB @64
+  split 64 KiB @0 -> 32 KiB @0 + 32 KiB @32
+  split 32 KiB @0 -> 16 KiB @0 + 16 KiB @16
+  allocated 16 KiB @0 (internal fragmentation: 2 KiB)
+buddy_alloc(70 KiB) -> needs a 128 KiB block
+  allocated 128 KiB @128 (internal fragmentation: 58 KiB)
+buddy_alloc(90 KiB) -> needs a 128 KiB block
+  FAIL: no free block >= 128 KiB (but 112 KiB free in total!)
+buddy_free(@0, 16 KiB)
+  merge with buddy @16 -> 32 KiB @0
+  merge with buddy @32 -> 64 KiB @0
+  merge with buddy @64 -> 128 KiB @0
+buddy_alloc(90 KiB) -> needs a 128 KiB block
+  allocated 128 KiB @0 (internal fragmentation: 38 KiB)
+```
+
+---
+
+### buddy allocation | **output**
+
+```
+$ gcc -O2 -Wall -o buddy_demo buddy_demo.c
+$ ./buddy_demo | grep -v STATE
+buddy_alloc(14 KiB) -> needs a 16 KiB block
+  split 256 KiB @0 -> 128 KiB @0 + 128 KiB @128
+  split 128 KiB @0 -> 64 KiB @0 + 64 KiB @64
+  split 64 KiB @0 -> 32 KiB @0 + 32 KiB @32
+  split 32 KiB @0 -> 16 KiB @0 + 16 KiB @16
+  allocated 16 KiB @0 (internal fragmentation: 2 KiB)
+buddy_alloc(70 KiB) -> needs a 128 KiB block
+  allocated 128 KiB @128 (internal fragmentation: 58 KiB)
+buddy_alloc(90 KiB) -> needs a 128 KiB block
+  FAIL: no free block >= 128 KiB (but 112 KiB free in total!)
+buddy_free(@0, 16 KiB)
+  merge with buddy @16 -> 32 KiB @0
+  merge with buddy @32 -> 64 KiB @0
+  merge with buddy @64 -> 128 KiB @0
+buddy_alloc(90 KiB) -> needs a 128 KiB block
+  allocated 128 KiB @0 (internal fragmentation: 38 KiB)
+```
+
+same as example &rarr; figures drawn from this **output**!
+
+---
+
+### buddy allocation | **pros and cons**
+
+| pros | cons |
+|---|---|
+| **fast** split/merge <br> <scb>$O(\log n)$</scb> levels | **internal** fragmentation <br> up to <scb>~50%</scb> |
+
+---
+
+### buddy allocation | **pros and cons**
+
+| pros | cons |
+|---|---|
+| **fast** split/merge <br> <scb>$O(\log n)$</scb> levels | **internal** fragmentation <br> up to <scb>~50%</scb> |
+| **cheap** coalescing <br> buddy &rarr; one XOR | **external** fragmentation <br> still possible |
+
+---
+
+### buddy allocation | **pros and cons**
+
+| pros | cons |
+|---|---|
+| **fast** split/merge <br> <scb>$O(\log n)$</scb> levels | **internal** fragmentation <br> up to <scb>~50%</scb> |
+| **cheap** coalescing <br> buddy &rarr; one XOR | **external** fragmentation <br> still possible |
+| **contiguous** physical pages | only **power-of-2** sizes |
+||
+
+---
+
+### buddy allocation | **internal fragmentation**
+
+request <scb>$s$</scb> &rarr; wasted:
+
+$$waste(s) = 2^{\lceil \log_2 s \rceil} - s$$
+
+---
+
+### buddy allocation | **internal fragmentation**
+
+request <scb>$s$</scb> &rarr; wasted: <scb>$2^{\lceil \log_2 s \rceil} - s$</scb>
+
+| request | block | waste |
+|---|---|---|
+| <scb>14 KiB</scb> | <scb>16 KiB</scb> | <scb>2 KiB</scb> [12.5%] |
+
+---
+
+### buddy allocation | **internal fragmentation**
+
+request <scb>$s$</scb> &rarr; wasted: <scb>$2^{\lceil \log_2 s \rceil} - s$</scb>
+
+| request | block | waste |
+|---|---|---|
+| <scb>14 KiB</scb> | <scb>16 KiB</scb> | <scb>2 KiB</scb> [12.5%] |
+| <scb>90 KiB</scb> | <scb>128 KiB</scb> | <scb>38 KiB</scb> [30%] |
+
+---
+
+### buddy allocation | **internal fragmentation**
+
+request <scb>$s$</scb> &rarr; wasted: <scb>$2^{\lceil \log_2 s \rceil} - s$</scb>
+
+| request | block | waste |
+|---|---|---|
+| <scb>14 KiB</scb> | <scb>16 KiB</scb> | <scb>2 KiB</scb> [12.5%] |
+| <scb>90 KiB</scb> | <scb>128 KiB</scb> | <scb>38 KiB</scb> [30%] |
+| <scb>70 KiB</scb> | <scb>128 KiB</scb> | <scb>58 KiB</scb> [45%] |
+||
+
+---
+
+### buddy allocation | **internal fragmentation**
+
+on average &rarr; <scb>~25%</scb> of a block wasted
+
+<br>
+
+- requests uniform in <scb>$(2^{k-1}, 2^k]$</scb>
+- average request <scb>$\approx 0.75 \cdot 2^k$</scb>
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+buddy allocator for **physical pages**
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+- allocates **orders** of pages
+    - order <scb>$k$</scb> = <scb>$2^k$</scb> contiguous pages
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+- allocates **orders** of pages
+    - order <scb>$k$</scb> = <scb>$2^k$</scb> contiguous pages
+- orders <scb>0</scb> ... <scb>10</scb> &rarr; <scb>4 KiB</scb> ... <scb>4 MiB</scb>
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+- allocates **orders** of pages
+    - order <scb>$k$</scb> = <scb>$2^k$</scb> contiguous pages
+- orders <scb>0</scb> ... <scb>10</scb> &rarr; <scb>4 KiB</scb> ... <scb>4 MiB</scb>
+- <scb>alloc_pages(gfp, order)</scb>
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+- allocates **orders** of pages
+    - order <scb>$k$</scb> = <scb>$2^k$</scb> contiguous pages
+- orders <scb>0</scb> ... <scb>10</scb> &rarr; <scb>4 KiB</scb> ... <scb>4 MiB</scb>
+- <scb>alloc_pages(gfp, order)</scb>
+- <scb>__free_pages(page, order)</scb>
+    - caller passes **order**
+    - just like <scb>buddy_free(ptr, 16)</scb>
+
+---
+
+### buddy allocation | **in <sc>Linux</sc>**
+
+see [<scb>mm/page_alloc.c</scb>](https://github.com/torvalds/linux/blob/master/mm/page_alloc.c)
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+- column <scb>$k$</scb> &rarr; number of **free** blocks of order <scb>$k$</scb>
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+- column <scb>$k$</scb> &rarr; number of **free** blocks of order <scb>$k$</scb>
+    - <scb>3915</scb> **single** free pages
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+- column <scb>$k$</scb> &rarr; number of **free** blocks of order <scb>$k$</scb>
+    - <scb>3915</scb> **single** free pages
+    - <scb>1876</scb> free <scb>8 KiB</scb> pairs
+    - ...
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+- column <scb>$k$</scb> &rarr; number of **free** blocks of order <scb>$k$</scb>
+    - <scb>3915</scb> **single** free pages
+    - <scb>1876</scb> free <scb>8 KiB</scb> pairs
+    - ...
+    - <scB>324</scb> free <scb>4 MiB</scb> blocks
+
+---
+
+### buddy allocation | <scb>/proc/buddyinfo</scb>
+
+```
+$ cat /proc/buddyinfo
+Node 0, zone      DMA      3      2      2      3      4      2      4      4      3      2    548
+Node 0, zone   Normal   3915   1876    623    508    471    196    111     72     38     14    324
+```
+
+- column <scb>$k$</scb> &rarr; number of **free** blocks of order <scb>$k$</scb>
+    - <scb>3915</scb> **single** free pages
+    - <scb>1876</scb> free <scb>8 KiB</scb> pairs
+    - ...
+    - <scB>324</scb> free <scb>4 MiB</scb> blocks
+- plenty of **contiguous** memory
+
+---
+
+how do we **<span style="background-color: darkred; color: white;">&nbsp; implement &nbsp;</span>** a buddy allocator?
+
+---
+
+### buddy allocation | **implementation**
+
+one **free list** per order
+
+<img src="./img/mem_alloc_buddy_slab/buddy_freelists.png" height="600">
+
+---
+
+### buddy allocation | **implementation**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/buddy_freelists.png" height="330">
+
+</div>
+
+<div>
+
+- cost of **allocation**?
+- cost of **coalescing**?
+
+</div>
+</div>
+
+---
+
+### buddy allocation | **implementation**
+
+| operation | cost | why |
+|---|---|---|
+| **allocation** | <scb>$O(\log n)$</scb> | first non-empty list of order <scb>$\geq k$</scb> <br> then split down |
+
+---
+
+### buddy allocation | **implementation**
+
+| operation | cost | why |
+|---|---|---|
+| **allocation** | <scb>$O(\log n)$</scb> | first non-empty list of order <scb>$\geq k$</scb> <br> then split down |
+| **coalescing** | <scb>$O(\log n)$</scb> | per level: remove buddy from its list <br> [doubly linked &rarr; <scb>$O(1)$</scb>] |
+||
+
+---
+
+how does <scb>free</scb> know a block's **size**?
+
+---
+
+how does <scb>free</scb> know a block's **size**?
+
+can't store a **header** in the block!
+
+---
+
+how does <scb>free</scb> know a block's **size**?
+
+can't store a **header** in the block!
+
+- would break **power of <scb>2</scb>**
+- <scb>16 KiB</scb> + header &ne; <scb>16 KiB</scb>
+
+---
+
+### buddy allocation | **free**
+
+| option | how |
+|---|---|
+| **caller** passes size | <scb>buddy_free(ptr, 16)</scb> <br> <sc>Linux</sc> &rarr; <scb>__free_pages(page, order)</scb> |
+
+---
+
+### buddy allocation | **free**
+
+| option | how |
+|---|---|
+| **caller** passes size | <scb>buddy_free(ptr, 16)</scb> <br> <sc>Linux</sc> &rarr; <scb>__free_pages(page, order)</scb> |
+| **bitmap** per allocation size | one bit per **possible** block |
+||
+
+---
+
+### buddy allocation | **bitmap per size**
+
+---
+
+### buddy allocation | **bitmap per size**
+
+bit &rarr; <scb>1</scb> if block **split** or **allocated**
+
+---
+
+### buddy allocation | **bitmap per size**
+
+bit &rarr; <scb>1</scb> if block **split** or **allocated**
+
+<img src="./img/mem_alloc_buddy_slab/buddy_bits_1.png" height="470">
+
+---
+
+### buddy allocation | **bitmap per size**
+
+<scb>buddy_free(ptr, 16)</scb> &rarr; clear bit, check **buddy's** bit
+
+<img src="./img/mem_alloc_buddy_slab/buddy_bits_2.png" height="470">
+
+---
+
+### buddy allocation | **bitmap per size**
+
+buddy's bit is <scb>0</scb> &rarr; merge, repeat one level **up**
+
+<img src="./img/mem_alloc_buddy_slab/buddy_bits_3.png" height="470">
+
+---
+
+so, are we _wasting_ memory?
+
+---
+
+how much memory is **wasted**?
+
+---
+
+how much memory is **wasted**?
+
+how much for **smallest** allocation unit [<scb>4KiB</scb> page]?
+
+---
+
+how much memory is **wasted**?
+
+<br>
+
+<scb>$N$</scb> smallest blocks &rarr; $N + \frac{N}{2} + \frac{N}{4} + \ldots \approx 2N$ bits
+
+---
+
+how much memory is **wasted**?
+
+<br>
+
+<scb>$N$</scb> smallest blocks &rarr; $N + \frac{N}{2} + \frac{N}{4} + \ldots \approx 2N$ bits
+
+- <scb>2</scb> bits per <scb>4 KiB</scb> page
+- $\frac{2}{32768} \approx$ <scb>$0.006$%</scb> of memory
+
+---
+
+free &rarr; **no** size needed, for **almost no** memory!
+
+---
+
+## slab **allocators**
+
+---
+
+what if allocator only has to allocate/free a **single** size?
+
+---
+
+### slab allocators | **API**
+
+```C [1|2|3|6|8|10]
+struct slab *slab_create(size_t struct_sz);
+void *slab_alloc(struct slab *s);
+void slab_free(struct slab *s, void *ptr);
+
+struct proc { ... };
+struct slab *procslab = slab_create(sizeof(struct proc));
+...
+struct proc *p = slab_alloc(procslab);
+...
+slab_free(procslab, p);
+```
+
+---
+
+### slab allocators | **API**
+
+```C
+struct slab *slab_create(size_t struct_sz);
+void *slab_alloc(struct slab *s);
+void slab_free(struct slab *s, void *ptr);
+
+struct proc { ... };
+struct slab *procslab = slab_create(sizeof(struct proc));
+...
+struct proc *p = slab_alloc(procslab);
+...
+slab_free(procslab, p);
+```
+
+---
+
+### slab allocators | **API**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 60% 40%; gap: 20px; align-items: center;">
+<div>
+
+```C
+struct slab *slab_create(size_t struct_sz);
+void *slab_alloc(struct slab *s);
+void slab_free(struct slab *s, void *ptr);
+```
+
+</div>
+
+<div>
+
+- **one** **<span style="background-color: darkred; color: white;">&nbsp; cache &nbsp;</span>**/object type
+
+</div>
+</div>
+
+---
+
+### slab allocators | **API**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 60% 40%; gap: 20px; align-items: center;">
+<div>
+
+```C
+struct slab *slab_create(size_t struct_sz);
+void *slab_alloc(struct slab *s);
+void slab_free(struct slab *s, void *ptr);
+```
+
+</div>
+
+<div>
+
+- **one** **<span style="background-color: darkred; color: white;">&nbsp; cache &nbsp;</span>**/object type
+- no size argument to <scb>alloc</scb> or <scb>free</scb>!
+
+</div>
+</div>
+
+---
+
+### slab allocators | **pros and cons**
+
+| pros | cons |
+|---|---|
+| **single** freelist <br> fast, simple | **no** coalescing across slabs |
+
+---
+
+### slab allocators | **pros and cons**
+
+| pros | cons |
+|---|---|
+| **single** freelist <br> fast, simple | **no** coalescing across slabs |
+| **no** internal fragmentation! <br> [objects exactly right size] | **not** general purpose <br> [_e.g._ strings] |
+||
+
+---
+
+
+what does a **slab** look like?
+
+
+---
+
+### slab | **abstraction**
+
+free objects &rarr; chained in a **freelist**
+
+<img src="./img/mem_alloc_buddy_slab/slab_1.png" height="330">
+
+---
+
+### slab | **abstraction**
+
+<img src="./img/mem_alloc_buddy_slab/slab_2.png" height="330">
+
+| operation | action | complexity |
+|---|---|:---:|
+| <scb>slab_alloc()</scb> | **pop** freelist head | <scb>$O(1)$</scb> |
+
+---
+
+### slab | **abstraction**
+
+<img src="./img/mem_alloc_buddy_slab/slab_2.png" height="330">
+
+| operation | action | complexity |
+|---|---|:---:|
+| <scb>slab_alloc()</scb> | **pop** freelist head | <scb>$O(1)$</scb> |
+| <scb>slab_free()</scb> | **push** onto freelist head | <scb>$O(1)$</scb> |
+||
+
+---
+
+### slab | **implementation**
+
+what if slab is **full**?
+
+<img src="./img/mem_alloc_buddy_slab/slab_3.png" height="330">
+
+---
+
+first, how does a **cache** keep track of its slabs?
+
+---
+
+### slab | **basic structures**
+
+1. **cache** [one per object type]
+
+---
+
+### slab | **basic structures**
+
+1. **cache** [one per object type]
+2. **slab lists** [full/partial/empty]
+
+---
+
+### slab | **basic structures**
+
+1. **cache** [one per object type]
+2. **slab lists** [full/partial/empty]
+3. **freelist** [per slab]
+
+---
+
+### slab | **basic structures**
+
+1. **cache** [one per object type]
+2. **slab lists** [full/partial/empty]
+3. **freelist** [per slab]
+4. **per-CPU arrays**
+
+---
+
+### slab | **cache + slab lists**
+
+<img src="./img/mem_alloc_buddy_slab/slab_lists_1.png" height="520">
+
+---
+
+### slab | **cache + slab lists**
+
+<img src="./img/mem_alloc_buddy_slab/slab_lists_2.png" height="520">
+
+---
+
+### slab | **cache + slab lists**
+
+<img src="./img/mem_alloc_buddy_slab/slab_lists_3.png" height="520">
+
+---
+
+### slab | **slab lists**
+
+| list | contents | used for |
+|---|---|---|
+| **full** | **no** free objects | ignored by <scb>slab_alloc()</scb> |
+
+---
+
+### slab | **slab lists**
+
+| list | contents | used for |
+|---|---|---|
+| **full** | **no** free objects | ignored by <scb>slab_alloc()</scb> |
+| **partial** | **some** free objects | **allocate here first** <br> [keeps slabs packed] |
+
+---
+
+### slab | **slab lists**
+
+| list | contents | used for |
+|---|---|---|
+| **full** | **no** free objects | ignored by <scb>slab_alloc()</scb> |
+| **partial** | **some** free objects | **allocate here first** <br> [keeps slabs packed] |
+| **empty** | **all** objects free | if no partial slab <br> returned to buddy under pressure |
+||
+
+---
+
+### slab | **slab lists**
+
+| list | contents | used for |
+|---|---|---|
+| **full** | **no** free objects | ignored by <scb>slab_alloc()</scb> |
+| **partial** | **some** free objects | **allocate here first** <br> [keeps slabs packed] |
+| **empty** | **all** objects free | if no partial slab <br> returned to buddy under pressure |
+||
+
+---
+
+free &rarr; object returns to **its** slab
+
+page &rarr; slab &rarr; cache &rarr; **no size** needed!
+
+---
+
+how does a slab find a **free** object?
+
+---
+
+### slab | **freelist** | **embedded pointer**
+
+<img src="./img/mem_alloc_buddy_slab/slab_freelist_1.png" height="400">
+
+---
+
+### slab | **freelist** | **index array**
+
+<img src="./img/mem_alloc_buddy_slab/slab_freelist_2.png" height="400">
+
+---
+
+### slab | **freelist** | **two designs**
+
+| design | where | used by |
+|---|---|---|
+| **embedded pointer** | **inside** free objects | <sc>SLUB</sc> [<sc>Linux</sc> default] |
+
+---
+
+### slab | **freelist** | **two designs**
+
+| design | where | used by |
+|---|---|---|
+| **embedded pointer** | **inside** free objects | <sc>SLUB</sc> [<sc>Linux</sc> default] |
+| **index array** | slab **management area** | <sc>SLAB</sc> [removed in <sc>Linux</sc> 6.8] |
+||
+
+---
+
+but...many cores &rarr; **one** lock per cache?
+
+---
+
+### slab | **per-CPU arrays**
+
+<img src="./img/mem_alloc_buddy_slab/slab_percpu_1.png" height="500">
+
+---
+
+### slab | **per-CPU arrays**
+
+<img src="./img/mem_alloc_buddy_slab/slab_percpu_2.png" height="500">
+
+---
+
+each CPU:
+
+1. <scb>alloc</scb> &rarr; **pop** top pointer [no lock]
+
+---
+
+each CPU:
+
+1. <scb>alloc</scb> &rarr; **pop** top pointer [no lock]
+2. <scb>free</scb> &rarr; **push** pointer [no lock]
+
+---
+
+each CPU:
+
+1. <scb>alloc</scb> &rarr; **pop** top pointer [no lock]
+2. <scb>free</scb> &rarr; **push** pointer [no lock]
+3. array **empty**/**full** &rarr; move a **batch** to/from slabs [lock]
+
+---
+
+each CPU:
+
+1. <scb>alloc</scb> &rarr; **pop** top pointer [no lock]
+2. <scb>free</scb> &rarr; **push** pointer [no lock]
+3. array **empty**/**full** &rarr; move a **batch** to/from slabs [lock]
+
+<br>
+
+most allocations &rarr; **no lock**, cache-**warm** object [LIFO]!
+
+---
+
+### slab | **per-CPU** | <sc>SLAB</sc> vs <sc>SLUB</sc>
+
+| allocator | per-CPU structure | fast path |
+|---|---|---|
+| <sc>SLAB</sc> | <scb>array_cache</scb> <br> stack of pointers | pop/push, interrupts off |
+
+---
+
+### slab | **per-CPU** | <sc>SLAB</sc> vs <sc>SLUB</sc>
+
+| allocator | per-CPU structure | fast path |
+|---|---|---|
+| <sc>SLAB</sc> | <scb>array_cache</scb> <br> stack of pointers | pop/push, interrupts off |
+| <sc>SLUB</sc> | one **current slab** per CPU | pop its freelist <br> lockless <scb>cmpxchg</scb> |
+||
+
+---
+
+### slab | **allocation path**
+
+---
+
+<scb>slab_alloc()</scb> tries, in order:
+
+1. per-CPU array/slab
+
+---
+
+<scb>slab_alloc()</scb> tries, in order:
+
+1. per-CPU array/slab
+2. **partial** slab [lock]
+
+---
+
+<scb>slab_alloc()</scb> tries, in order:
+
+1. per-CPU array/slab
+2. **partial** slab [lock]
+3. **empty** slab
+
+---
+
+<scb>slab_alloc()</scb> tries, in order:
+
+1. per-CPU array/slab
+2. **partial** slab [lock]
+3. **empty** slab
+4. **buddy allocator** &rarr; new slab
+
+---
+
+### slab | **implementation**
+
+---
+
+### slab | **implementation**
+
+allocate from **new** slab
+
+---
+
+### slab | **implementation**
+
+allocate from **new** slab
+
+<img src="./img/mem_alloc_buddy_slab/slab_5.png" height="500">
+
+---
+
+### slab | **implementation**
+
+allocate from **new** slab
+
+<img src="./img/mem_alloc_buddy_slab/slab_6.png" height="500">
+
+---
+
+### slab | **implementation**
+
+| term | meaning |
+|---|---|
+| **object** | one allocation [_e.g._ <scb>struct proc</scb>] |
+
+---
+
+### slab | **implementation**
+
+| term | meaning |
+|---|---|
+| **object** | one allocation [_e.g._ <scb>struct proc</scb>] |
+| **slab** | contiguous memory <br> array of objects |
+
+---
+
+### slab | **implementation**
+
+| term | meaning |
+|---|---|
+| **object** | one allocation [_e.g._ <scb>struct proc</scb>] |
+| **slab** | contiguous memory <br> array of objects |
+| **cache** | list of slabs <br> one per object type |
+||
+
+---
+
+### slab | **open questions**
+
+1. how do we allocate a new **cache**?
+
+---
+
+### slab | **open questions**
+
+1. how do we allocate a new **cache**?
+2. how **big** should a slab be?
+
+---
+
+### slab | **open questions**
+
+1. how do we allocate a new **cache**?
+2. how **big** should a slab be?
+3. which slab should we allocate **from**?
+
+---
+
+### how **big** should a slab be?
+
+---
+
+### how **big** should a slab be?
+
+- **object** size
+
+---
+
+### how **big** should a slab be?
+
+- **object** size
+- **buddy** allocation sizes &rarr; powers of <scb>2</scb>
+
+---
+
+_e.g._ <sc>Linux</sc> <scb>task_struct</scb> &rarr; <scb>3904</scb> bytes
+
+<img src="./img/mem_alloc_buddy_slab/slab_size.png" height="330">
+
+---
+
+_e.g._ <sc>Linux</sc> <scb>task_struct</scb> &rarr; <scb>3904</scb> bytes
+
+<br>
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/slab_size.png" height="330">
+
+</div>
+
+<div>
+
+- <scb>1536</scb> bytes left over
+    - <scb>~4.7%</scb> wasted
+
+</div>
+</div>
+
+
+---
+
+_e.g._ <sc>Linux</sc> <scb>task_struct</scb> &rarr; <scb>3904</scb> bytes
+
+<br>
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/slab_size.png" height="330">
+
+</div>
+
+<div>
+
+- <scb>1536</scb> bytes left over
+    - <scb>~4.7%</scb> wasted
+- bigger slab &rarr; less waste
+    - but more memory **held**
+
+</div>
+</div>
+
+---
+
+### slab | **which slab?**
+
+<img src="./img/mem_alloc_buddy_slab/slab_partial.png" height="380">
+
+---
+
+### slab | **which slab?**
+
+<img src="./img/mem_alloc_buddy_slab/slab_partial.png" height="380">
+
+allocate from (a) or (b)?
+
+---
+
+### slab | **which slab?**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/slab_partial.png" height="260">
+
+</div>
+
+<div>
+
+- **almost full** (a)
+- (b) may become **empty**
+
+</div>
+</div>
+
+---
+
+### slab | **which slab?**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/slab_partial.png" height="260">
+
+</div>
+
+<div>
+
+- **almost full** (a)
+- (b) may become **empty**
+- empty slab &rarr; **returned** to buddy allocator
+
+</div>
+</div>
+
+---
+
+### slab | **which slab?**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/mem_alloc_buddy_slab/slab_partial.png" height="260">
+
+</div>
+
+<div>
+
+- **almost full** (a)
+- (b) may become **empty**
+- empty slab &rarr; **returned** to buddy allocator
+- fewer slabs &rarr; better **locality**
+
+</div>
+</div>
+
+---
+
+let's look at a `code` example 
+
+tiny slab allocator [<scb>slab_demo.c</scb>]
+
+---
+
+### slab | <scb>slab_alloc()</scb>
+
+```C [1|2-4|5|6-7|8-9]
+void *slab_alloc(struct cache *c) {
+    struct slab *s = NULL;                         /* policy: the MOST FULL slab with space */
+    for (struct slab *t = c->slabs; t; t = t->next)
+        if (t->nfree && (!s || t->nfree < s->nfree)) s = t;
+    if (!s) s = slab_grow(c);
+    struct obj *o = s->free;                       /* O(1): pop freelist head */
+    s->free = o->next;
+    s->nfree--;
+    return o;
+}
+```
+
+---
+
+### slab | <scb>slab_alloc()</scb>
+
+```C
+void *slab_alloc(struct cache *c) {
+    struct slab *s = NULL;                         /* policy: the MOST FULL slab with space */
+    for (struct slab *t = c->slabs; t; t = t->next)
+        if (t->nfree && (!s || t->nfree < s->nfree)) s = t;
+    if (!s) s = slab_grow(c);
+    struct obj *o = s->free;                       /* O(1): pop freelist head */
+    s->free = o->next;
+    s->nfree--;
+    return o;
+}
+```
+
+---
+
+### example | **4** objects per slab
+
+1. allocate <scb>p[0]</scb> ... <scb>p[4]</scb>
+2. free <scb>p[1]</scb>
+3. allocate <scb>p[5]</scb>
+
+---
+
+### example | **4** objects per slab
+
+1. allocate <scb>p[0]</scb> ... <scb>p[4]</scb>
+2. free <scb>p[1]</scb>
+3. allocate <scb>p[5]</scb>
+
+<br>
+
+where does <scb>p[5]</scb> go?
+
+---
+
+### slab | **output**
+
+```
+$ ./slab_demo
+slab_create(sizeof(struct proc) = 32 bytes)
+  [cache: new slab #0]
+p[0]         -> slab #0, object 0
+p[1]         -> slab #0, object 1
+p[2]         -> slab #0, object 2
+p[3]         -> slab #0, object 3
+  [cache: new slab #1]
+p[4]         -> slab #1, object 0
+slab_free(p[1])
+p[5]         -> slab #0, object 1
+p[5] == old p[1]? yes
+```
+
+---
+
+### slab | **output**
+
+```
+$ ./slab_demo
+slab_create(sizeof(struct proc) = 32 bytes)
+  [cache: new slab #0]
+p[0]         -> slab #0, object 0
+p[1]         -> slab #0, object 1
+p[2]         -> slab #0, object 2
+p[3]         -> slab #0, object 3
+  [cache: new slab #1]
+p[4]         -> slab #1, object 0
+slab_free(p[1])
+p[5]         -> slab #0, object 1
+p[5] == old p[1]? yes
+```
+
+most-full slab &rarr; **<span style="background-color: darkred; color: white;">&nbsp; reuses p[1]'s memory &nbsp;</span>**
+
+---
+
+freed objects &rarr; reused **immediately**
+
+still **warm** in cache!
+
+---
+
+### <sc>Linux</sc> | **kernel object caches**
+
+- <scb>kmem_cache_create(name, size, ...)</scb>
+
+---
+
+### <sc>Linux</sc> | **kernel object caches**
+
+- <scb>kmem_cache_create(name, size, ...)</scb>
+- <scb>kmem_cache_alloc(cache, gfp)</scb>
+
+---
+
+### <sc>Linux</sc> | **kernel object caches**
+
+- <scb>kmem_cache_create(name, size, ...)</scb>
+- <scb>kmem_cache_alloc(cache, gfp)</scb>
+- <scb>kmem_cache_free(cache, obj)</scb>
+
+---
+
+### slab | <sc>Linux</sc> **implementations**
+
+| implementation | status |
+|---|---|
+| **SLUB** | default since <scb>2.6.23</scb> |
+| SLOB, SLAB | **removed** [<scb>6.4</scb>, <scb>6.8</scb>] |
+||
+
+---
+
+### slab | <sc>Linux</sc> **implementations**
+
+see [<scb>mm/slub.c</scb>](https://github.com/torvalds/linux/blob/master/mm/slub.c)
+
+---
+
+### slab | <scb>/proc/slabinfo</scb>
+
+```
+$ sudo awk '$1 ~ /^(task_struct|dentry|kmalloc-32)$/ \
+    {printf "%-12s %6s %6s %5s %4s %3s\n", $1,$2,$3,$4,$5,$6}' /proc/slabinfo
+dentry        97140  97155   192   85   4
+task_struct     468    472  3904    8   8
+kmalloc-32    10440  10752    32  512   4
+```
+
+---
+
+### slab | <scb>/proc/slabinfo</scb>
+
+```
+$ sudo awk '$1 ~ /^(task_struct|dentry|kmalloc-32)$/ \
+    {printf "%-12s %6s %6s %5s %4s %3s\n", $1,$2,$3,$4,$5,$6}' /proc/slabinfo
+dentry        97140  97155   192   85   4
+task_struct     468    472  3904    8   8
+kmalloc-32    10440  10752    32  512   4
+```
+
+| column | meaning |
+|---|---|
+| <scb>2</scb>, <scb>3</scb> | active/total objects |
+| <scb>4</scb> | object size [bytes] |
+| <scb>5</scb>, <scb>6</scb> | objects per slab, pages per slab |
+||
+
+---
+
+### slab | <scb>/proc/slabinfo</scb>
+
+```
+$ sudo awk '$1 ~ /^(task_struct|dentry|kmalloc-32)$/ \
+    {printf "%-12s %6s %6s %5s %4s %3s\n", $1,$2,$3,$4,$5,$6}' /proc/slabinfo
+dentry        97140  97155   192   85   4
+task_struct     468    472  3904    8   8
+kmalloc-32    10440  10752    32  512   4
+```
+
+- **one cache** per object type
+- <scb>task_struct</scb> &rarr; <scb>8</scb> objects in <scb>8</scb> pages
+    - our example!
+
+---
+
+what about <scb>xv6</scb>?
+
+---
+
+### <scb>xv6</scb> | <scb>kalloc()</scb>
+
+```C [1-3|5-6|12|13-14|17]
+struct run {
+  struct run *next;
+};
+
+char*
+kalloc(void)
+{
+  struct run *r;
+
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
+  r = kmem.freelist;
+  if(r)
+    kmem.freelist = r->next;
+  if(kmem.use_lock)
+    release(&kmem.lock);
+  return (char*)r;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>kalloc()</scb>
+
+```C
+struct run {
+  struct run *next;
+};
+
+char*
+kalloc(void)
+{
+  struct run *r;
+
+  if(kmem.use_lock)
+    acquire(&kmem.lock);
+  r = kmem.freelist;
+  if(r)
+    kmem.freelist = r->next;
+  if(kmem.use_lock)
+    release(&kmem.lock);
+  return (char*)r;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>kalloc()</scb>
+
+- **one** freelist of <scb>4 KiB</scb> pages
+
+---
+
+### <scb>xv6</scb> | <scb>kalloc()</scb>
+
+- **one** freelist of <scb>4 KiB</scb> pages
+- a "slab" of page-sized objects
+
+---
+
+### <scb>xv6</scb> | <scb>kalloc()</scb>
+
+- **one** freelist of <scb>4 KiB</scb> pages
+- a "slab" of page-sized objects
+- **no** buddy allocator 
+    - can't get **contiguous** pages!
+
+[<scb>kalloc.c</scb>]
+
+---
+
+but what about <scb>malloc()</scb>?
+
+---
+
+but what about <scb>malloc()</scb>?
+
+general purpose? will **slabs** work?
+
+---
+
+common <scb>malloc</scb> implementation:
+
+---
+
+common <scb>malloc</scb> implementation:
+
+1. create <scb>$N$</scb> slabs
+    - different sizes [_e.g._ powers of <scb>2</scb>]
+
+---
+
+common <scb>malloc</scb> implementation:
+
+1. create <scb>$N$</scb> slabs
+    - different sizes [_e.g._ powers of <scb>2</scb>]
+2. <scb>malloc(s)</scb> &rarr; allocate from slab <scb>$S$</scb>
+    - where <scb>$S' < s \leq S$</scb>
+
+---
+
+common <scb>malloc</scb> implementation:
+
+1. create <scb>$N$</scb> slabs
+    - different sizes [_e.g._ powers of <scb>2</scb>]
+2. <scb>malloc(s)</scb> &rarr; allocate from slab <scb>$S$</scb>
+    - where <scb>$S' < s \leq S$</scb>
+
+<br>
+
+<scb>$S - s$</scb> &rarr; **internal** fragmentation
+
+---
+
+**slabs** + size classes &rarr; fast <scb>malloc()</scb>, bounded waste!
+
+---
+
+### slab &rarr; <scb>malloc</scb> | **backing**
+
+| who | slabs come from |
+|---|---|
+| user-level <scb>malloc</scb> | kernel &rarr; <scb>sbrk()</scb>, <scb>mmap()</scb> |
+
+---
+
+### slab &rarr; <scb>malloc</scb> | **backing**
+
+| who | slabs come from |
+|---|---|
+| user-level <scb>malloc</scb> | kernel &rarr; <scb>sbrk()</scb>, <scb>mmap()</scb> |
+| kernel <scb>kmalloc</scb> | **buddy** allocator |
+||
+
+---
+
+### slab &rarr; <scb>malloc</scb> | <scb>kmalloc</scb>
+
+```
+$ sudo grep -E "^kmalloc-(64|96|128|192|256) " /proc/slabinfo \
+    | awk '{printf "%-12s %4s %4s\n", $1, $4, $5}'
+kmalloc-256   256   64
+kmalloc-128   128  128
+kmalloc-64     64  256
+kmalloc-192   192   85
+kmalloc-96     96  170
+```
+
+---
+
+### slab &rarr; <scb>malloc</scb> | <scb>kmalloc</scb>
+
+```
+$ sudo grep -E "^kmalloc-(64|96|128|192|256) " /proc/slabinfo \
+    | awk '{printf "%-12s %4s %4s\n", $1, $4, $5}'
+kmalloc-256   256   64
+kmalloc-128   128  128
+kmalloc-64     64  256
+kmalloc-192   192   85
+kmalloc-96     96  170
+```
+
+- powers of <scb>2</scb>...
+
+---
+
+### slab &rarr; <scb>malloc</scb> | <scb>kmalloc</scb>
+
+```
+$ sudo grep -E "^kmalloc-(64|96|128|192|256) " /proc/slabinfo \
+    | awk '{printf "%-12s %4s %4s\n", $1, $4, $5}'
+kmalloc-256   256   64
+kmalloc-128   128  128
+kmalloc-64     64  256
+kmalloc-192   192   85
+kmalloc-96     96  170
+```
+
+- powers of <scb>2</scb>...
+- ...**plus** <scb>96</scb>, <scb>192</scb>
+    - in-between bins **reduce** waste
+
+---
+
+### memory allocation techniques | **trade offs**
+
+---
+
+### memory allocation techniques | **trade offs**
+
+| goal | details |
+|---|---|
+| memory **utilization** | fragmentation <br> common goal: <scb>&le; 12.5%</scb> waste |
+
+---
+
+### memory allocation techniques | **trade offs**
+
+| goal | details |
+|---|---|
+| memory **utilization** | fragmentation <br> common goal: <scb>&le; 12.5%</scb> waste |
+| **speed** | asymptotic **and** constant factors |
+
+---
+
+### memory allocation techniques | **trade offs**
+
+| goal | details |
+|---|---|
+| memory **utilization** | fragmentation <br> common goal: <scb>&le; 12.5%</scb> waste |
+| **speed** | asymptotic **and** constant factors |
+| **ease** of API | <scb>malloc</scb> vs slab |
+
+---
+
+### memory allocation techniques | **trade offs**
+
+| goal | details |
+|---|---|
+| memory **utilization** | fragmentation <br> common goal: <scb>&le; 12.5%</scb> waste |
+| **speed** | asymptotic **and** constant factors |
+| **ease** of API | <scb>malloc</scb> vs slab |
+| **parallelism** | per-CPU caches [not discussed] |
+||
+---
+
+### memory allocation | **summary**
+
+| allocator | good at | cost |
+|---|---|---|
+| **bitmap** | tiny metadata | <scb>$O(n)$</scb> scan |
+
+---
+
+### memory allocation | **summary**
+
+| allocator | good at | cost |
+|---|---|---|
+| **bitmap** | tiny metadata | <scb>$O(n)$</scb> scan |
+| **buddy** | contiguous pages <br> cheap coalescing | internal fragmentation |
+
+---
+
+### memory allocation | **summary**
+
+| allocator | good at | cost |
+|---|---|---|
+| **bitmap** | tiny metadata | <scb>$O(n)$</scb> scan |
+| **buddy** | contiguous pages <br> cheap coalescing | internal fragmentation |
+| **slab** | fixed-size objects <br> <scb>$O(1)$</scb> | one size per cache |
+||
+
+---
+
+really great documentation out there:
+
+---
+
+really great documentation out there:
+
+- [jemalloc](https://jemalloc.net/)
+- [tcmalloc](https://google.github.io/tcmalloc/design.html)
+- [<sc>Linux</sc> memory management](https://docs.kernel.org/mm/index.html)
+
+---
+
+**next topic** &rarr; memory **protection**
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>

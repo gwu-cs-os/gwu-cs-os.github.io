@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **memory protection**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+| resource | managed in | question |
+|---|---|---|
+| **CPU** | **time** | **who** runs next? |
+
+---
+
+| resource | managed in | question |
+|---|---|---|
+| **CPU** | **time** | **who** runs next? |
+| **memory** | **space** | **who** gets **which bytes**? <br> [<scb>malloc()</scb>, buddy, slab] |
+||
+
+---
+
+today &rarr; keep processes **<span style="background-color: darkred; color: white;">&nbsp; out of each other’s &nbsp;</span>** memory
+
+---
+
+how can we **protect** applications from each other?
+
+---
+
+how can we **protect** applications from each other?
+
+- already seen &rarr; **temporal** protection [scheduling]
+
+---
+
+how can we **protect** applications from each other?
+
+- already seen &rarr; **temporal** protection [scheduling]
+- today &rarr; **spatial** protection [memory]
+
+---
+
+remember <sc>DOS</sc>?
+
+---
+
+remember <sc>DOS</sc>?
+
+- **no** isolation
+- any program &rarr; can overwrite **any** memory
+    - other programs
+    - even the **OS**!
+
+---
+
+any protection mechanisms you **already** know?
+
+---
+
+any protection mechanisms you **already** know?
+
+**type-safe** languages!
+
+---
+
+any protection mechanisms you **already** know?
+
+**type-safe** languages!
+
+---
+
+**type-safe** languages!
+
+- <sc>Java</sc>, <sc>Python</sc>
+- can't access memory **outside** an object
+
+---
+
+but...how do we do this for **any** program?
+
+---
+
+but...how do we do this for **any** program?
+
+- _e.g._ <sc>C</sc>, assembly, binaries we didn't compile
+
+---
+
+### three kinds of memory **protection**
+
+1. **software** [memory/type safety]
+2. **memory protection unit** [MPU]
+3. **base + bounds** [MMU]
+
+---
+
+can we protect memory with **software** alone?
+
+---
+
+### protection | **software**
+
+| approach | examples | idea |
+|---|---|---|
+| **memory safety** | <sc>NaCl</sc>, <sc>WebAssembly</sc> | compiler/runtime **bounds-checks** every access |
+
+---
+
+### protection | **software**
+
+| approach | examples | idea |
+|---|---|---|
+| **memory safety** | <sc>NaCl</sc>, <sc>WebAssembly</sc> | compiler/runtime **bounds-checks** every access |
+| **type safety** | <sc>Java</sc>, <sc>JS</sc>, <sc>Python</sc> | every pointer &rarr; object of known **type** + **size** |
+||
+
+---
+
+### memory safety | **idea**
+
+program may only touch **one** region of memory
+
+---
+
+### memory safety | **idea**
+
+program may only touch **one** region of memory
+- every load/store &rarr; **checked** against region
+
+---
+
+### memory safety | **idea**
+
+program may only touch **one** region of memory
+- every load/store &rarr; **checked** against region
+- outside? &rarr; **software** "segmentation fault"
+
+---
+
+### memory safety | **idea**
+
+program may only touch **one** region of memory
+- every load/store &rarr; **checked** against region
+- outside? &rarr; **software** "segmentation fault"
+
+---
+
+checks inserted by:
+1. **compiler**
+2. or binary **rewriter**
+
+---
+
+let's look at an `example` &rarr; <scb>int y = *x;</scb>
+
+---
+
+### memory safety | **unchecked**
+
+```C
+int load(int *x) {
+    return *x;
+}
+```
+
+```asm
+load:
+    movl  4(%esp), %eax     # eax = x
+    movl  (%eax), %eax      # eax = *x   <- the load
+    ret
+```
+
+[x86, <scb>i686-linux-gnu-gcc -O1</scb>]
+
+---
+
+### memory safety | **checked**
+
+```C
+int load_checked(int *x) {
+    if ((char *)(x + 1) > region_upper_addr)
+        illegal_access();
+    return *x;
+}
+```
+
+---
+
+### memory safety | **checked**
+
+```asm [1-3|4|5|6-7|9|14-15]
+load_checked:
+    pushl %ebx
+    subl  $8, %esp
+    movl  16(%esp), %ebx            # ebx = x
+    leal  4(%ebx), %eax             # eax = x + 4 [last byte + 1]
+    cmpl  %eax, region_upper_addr   # compare with region's end
+    jb    .L5                       # beyond it? -> illegal
+.L3:
+    movl  (%ebx), %eax              # the load
+    addl  $8, %esp
+    popl  %ebx
+    ret
+.L5:
+    call  illegal_access            # "segmentation fault" in software
+    jmp   .L3
+```
+
+---
+
+### memory safety | **checked**
+
+```asm
+load_checked:
+    pushl %ebx
+    subl  $8, %esp
+    movl  16(%esp), %ebx            # ebx = x
+    leal  4(%ebx), %eax             # eax = x + 4 [last byte + 1]
+    cmpl  %eax, region_upper_addr   # compare with region's end
+    jb    .L5                       # beyond it? -> illegal
+.L3:
+    movl  (%ebx), %eax              # the load
+    addl  $8, %esp
+    popl  %ebx
+    ret
+.L5:
+    call  illegal_access            # "segmentation fault" in software
+    jmp   .L3
+```
+
+---
+
+### memory safety | **cost per load**
+
+| version | instructions |
+|---|---|
+| unchecked | **1** load |
+
+---
+
+### memory safety | **cost per load**
+
+| version | instructions |
+|---|---|
+| unchecked | **1** load |
+| checked | **1** load + add + compare + branch |
+||
+
+---
+
+### memory safety | **cost per load**
+
+| version | instructions |
+|---|---|
+| unchecked | **1** load |
+| checked | **1** load + add + compare + branch |
+||
+
+real sandboxes:
+- also check **lower** bound &rarr; **both** ends
+
+---
+
+### memory safety | **cost per load**
+
+| version | instructions |
+|---|---|
+| unchecked | **1** load |
+| checked | **1** load + add + compare + branch |
+||
+
+---
+
+### real "sandboxes"
+
+- also check **lower** bound &rarr; **both** ends
+- ...or **mask** address into region
+
+---
+
+### type safety | **strong** type system
+
+---
+
+### type safety | **strong** type system
+
+- every pointer &rarr; object of **defined** type
+
+---
+
+### type safety | **strong** type system
+
+- every pointer &rarr; object of **defined** type
+- type &rarr; known **size**
+
+---
+
+### type safety | **strong** type system
+
+- every pointer &rarr; object of **defined** type
+- type &rarr; known **size**
+
+<br>
+
+so...runtime can check **every access**
+
+---
+
+### type safety | **example**
+
+consider an array of size <scb>16</scb>
+
+| access | result |
+| --- | --- |
+| `x[10]` | inside |
+| `x[20]` | outside |
+||
+
+---
+
+### type safety | **example**
+
+consider an array of size <scb>16</scb>
+
+| access | result |
+| --- | --- |
+| `x[10]` | inside |
+| `x[20]` | outside |
+||
+
+prediction?
+
+---
+
+### type safety | **example**
+
+```
+$ python3 -c 'x = [0]*16; print(x[10]); print(x[20])'
+0
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+IndexError: list index out of range
+```
+
+- **dynamic** bounds check
+    - generated from array's **type** [size <scb>16</scb>]
+
+---
+
+what are the **downsides** of software protection?
+
+---
+
+what are the **downsides** of software protection?
+
+**<span style="background-color: darkred; color: white;">&nbsp; checks aren’t free! &nbsp;</span>**
+
+---
+
+### software protection | **cost**
+
+same loop, <scb>200</scb> million loads from a <scb>16 KiB</scb> region:
+
+```
+$ ./sfi_bench
+unchecked     0.058 s  (sum 703176446)
+bounds check  0.084 s  (sum 703176446)
+masking       0.063 s  (sum 703176446)
+```
+
+[64-bit ARM, <scb>gcc -O2</scb>]
+
+---
+
+### software protection | **cost**
+
+same loop, <scb>200</scb> million loads from a <scb>16 KiB</scb> region:
+
+| version | time | overhead |
+|---|---|---|
+| unchecked | <scb>0.058 s</scb> | — |
+
+---
+
+### software protection | **cost**
+
+same loop, <scb>200</scb> million loads from a <scb>16 KiB</scb> region:
+
+| version | time | overhead |
+|---|---|---|
+| unchecked | <scb>0.058 s</scb> | — |
+| compare + branch | <scb>0.084 s</scb> | <scb>+45%</scb> |
+
+---
+
+### software protection | **cost**
+
+same loop, <scb>200</scb> million loads from a <scb>16 KiB</scb> region:
+
+| version | time | overhead |
+|---|---|---|
+| unchecked | <scb>0.058 s</scb> | — |
+| compare + branch | <scb>0.084 s</scb> | <scb>+45%</scb> |
+| masking | <scb>0.063 s</scb> | <scb>+9%</scb> |
+||
+
+---
+
+### software protection | **cons**
+
+- **every** load/store pays
+
+---
+
+### software protection | **cons**
+
+- **every** load/store pays
+- **all** code must go through compiler/verifier
+    - no hand-written assembly
+    - no old binaries
+
+---
+
+### software protection | **today**
+
+- <sc>NaCl</sc> &rarr; **deprecated**
+    - replaced by <sc>WebAssembly</sc>
+
+---
+
+### software protection | **today**
+
+- <sc>NaCl</sc> &rarr; **deprecated**
+- replaced by <sc>WebAssembly</sc>
+
+---
+
+fun fact &rarr; 64-bit <sc>WebAssembly</sc> runtimes:
+- reserve <scb>4 GiB</scb> + **guard** region per sandbox
+- **hardware** catches out-of-bounds accesses!
+
+Note:
+- the original SFI asm only checks the upper bound; real SFI (Wahbe et al. 1993, NaCl) checks/masks both ends.
+- wasmtime/V8 on 64-bit: reserve 4 GiB + guard region so out-of-bounds hits unmapped memory (hardware check).
+
+---
+
+so...move bounds check into **hardware**?
+
+---
+
+### hardware | **memory protection unit**
+
+**<span style="background-color: darkred; color: white;">&nbsp; memory protection unit &nbsp;</span>** [<sc>MPU</sc>]
+
+---
+
+### hardware | **memory protection unit**
+
+**<span style="background-color: darkred; color: white;">&nbsp; memory protection unit &nbsp;</span>** [<sc>MPU</sc>]
+- kernel sets <scb>N</scb> regions
+    - <scb>[a, b)</scb>, <scb>[c, d)</scb>, ...
+
+---
+
+### hardware | **memory protection unit**
+
+**<span style="background-color: darkred; color: white;">&nbsp; memory protection unit &nbsp;</span>** [<sc>MPU</sc>]
+- kernel sets <scb>N</scb> regions
+    - <scb>[a, b)</scb>, <scb>[c, d)</scb>, ...
+- **sensitive** instructions &rarr; only kernel can set them
+
+---
+
+### hardware | **memory protection unit**
+
+**<span style="background-color: darkred; color: white;">&nbsp; memory protection unit &nbsp;</span>** [<sc>MPU</sc>]
+- kernel sets <scb>N</scb> regions
+    - <scb>[a, b)</scb>, <scb>[c, d)</scb>, ...
+- **sensitive** instructions &rarr; only kernel can set them
+- hardware checks **every** load/store
+    - inside a region?
+
+---
+
+### hardware | **memory protection unit**
+
+**<span style="background-color: darkred; color: white;">&nbsp; memory protection unit &nbsp;</span>** [<sc>MPU</sc>]
+- kernel sets <scb>N</scb> regions
+    - <scb>[a, b)</scb>, <scb>[c, d)</scb>, ...
+- **sensitive** instructions &rarr; only kernel can set them
+- hardware checks **every** load/store
+    - inside a region?
+    - outside &rarr; **fault**
+
+---
+
+### hardware | **memory protection unit**
+
+physical memory &rarr; **one** array
+
+<img src="./img/protection/mpu_1.png" height="560">
+
+---
+
+### hardware | **memory protection unit**
+
+kernel sets **two** regions
+
+<img src="./img/protection/mpu_2.png" height="560">
+
+---
+
+### hardware | **memory protection unit**
+
+every access &rarr; checked **in parallel**
+
+<img src="./img/protection/mpu_3.png" height="560">
+
+---
+
+### hardware | **memory protection unit**
+
+- small **embedded** systems
+    - ~<scb>64 KiB</scb> memory
+
+---
+
+### hardware | **memory protection unit**
+
+- small **embedded** systems
+    - ~<scb>64 KiB</scb> memory
+- _e.g._ <sc>ARM</sc> <sc>Cortex-M3</sc>/<sc>M4</sc>
+    - up to <scb>8</scb> regions
+
+---
+
+### hardware | **memory protection unit**
+
+- small **embedded** systems
+    - ~<scb>64 KiB</scb> memory
+- _e.g._ <sc>ARM</sc> <sc>Cortex-M3</sc>/<sc>M4</sc>
+    - up to <scb>8</scb> regions
+- **billions** of microcontrollers shipped every year!
+
+Note:
+- lecture says MPUs are in "almost every" ARM microcontroller and there are "trillions": the MPU is optional on Cortex-M3/M4 and absent on Cortex-M0; shipments are tens of billions of chips per year.
+
+---
+
+### hardware | **memory protection unit**
+
+but...what's the **catch**?
+
+---
+
+### memory protection unit | **cons**
+
+- all processes share **one** physical address space
+    - two programs can't both use address <scb>0x1000</scb>
+
+---
+
+### memory protection unit | **cons**
+
+- all processes share **one** physical address space
+    - two programs can't both use address <scb>0x1000</scb>
+- each program &rarr; linked/loaded at **different** addresses
+
+---
+
+what do we **really** want?
+
+---
+
+what do we **really** want?
+
+each process &rarr; its **own** **<span style="background-color: darkred; color: white;">&nbsp; virtual address space &nbsp;</span>**
+
+---
+
+### virtual address space
+
+<img src="./img/protection/vas_1.png" height="750">
+
+---
+
+### virtual address space
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_1.png" height="350">
+
+</div>
+
+<div>
+
+- addresses <scb>0</scb> &rarr; <scb>$2^x$</scb> [<scb>$x = 32$</scb> or <scb>$64$</scb>]
+
+</div>
+</div>
+
+---
+
+### virtual address space
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_1.png" height="350">
+
+</div>
+
+<div>
+
+- addresses <scb>0</scb> &rarr; <scb>$2^x$</scb> [<scb>$x = 32$</scb> or <scb>$64$</scb>]
+- **each** process &rarr; **independent** address space
+    - segregated memory &rarr; **protection**
+
+</div>
+</div>
+
+---
+
+### virtual address space
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_1.png" height="350">
+
+</div>
+
+<div>
+
+- addresses <scb>0</scb> &rarr; <scb>$2^x$</scb> [<scb>$x = 32$</scb> or <scb>$64$</scb>]
+- **each** process &rarr; **independent** address space
+    - segregated memory &rarr; **protection**
+- virtual addresses &rarr; what processes **see/use**
+
+</div>
+</div>
+
+---
+
+### virtual address space | **64-bit**
+
+is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
+
+---
+
+### virtual address space | **64-bit**
+
+is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
+
+**no**! user part is much smaller!
+
+---
+
+### virtual address space | **64-bit**
+
+- <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
+
+---
+
+### virtual address space | **64-bit**
+
+- <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
+- <sc>ARM64</sc> &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
+
+---
+
+### virtual address space | **64-bit**
+
+- <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
+- <sc>ARM64</sc> &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
+- upper part &rarr; **kernel**
+
+Note:
+- lecture: VAS spans 0..2^64. Real 64-bit CPUs translate only 48 (or 57) bits; x86-64 user space ends at 0x7fff_ffff_ffff, ARM64 (4K pages, 48-bit) at 0xffff_ffff_ffff.
+
+---
+
+let's look at a **real** address space &rarr; <scb>/proc/self/maps</scb>
+
+
+---
+
+### virtual address space | **real**
+
+```
+$ cat /proc/self/maps
+aaaae1ff0000-aaaae1ff9000 r-xp 00000000 00:35 33654118   /usr/bin/cat
+aaaae200f000-aaaae2010000 r--p 0000f000 00:35 33654118   /usr/bin/cat
+aaaae2010000-aaaae2011000 rw-p 00010000 00:35 33654118   /usr/bin/cat
+aaaae902e000-aaaae904f000 rw-p 00000000 00:00 0          [heap]
+ffff9bfe0000-ffff9c16c000 r-xp 00000000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c16c000-ffff9c17c000 ---p 0018c000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c180000-ffff9c182000 rw-p 00190000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c192000-ffff9c1b9000 r-xp 00000000 00:35 33654635   /usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1
+ffffdb5a9000-ffffdb5ca000 rw-p 00000000 00:00 0          [stack]
+```
+
+[64-bit ARM Linux, trimmed]
+
+---
+
+### virtual address space | **permissions**
+
+**every** region has its own permissions...
+
+| permissions | holds | allowed |
+|---|---|---|
+| <scb>r-xp</scb> | code | read + **execute** |
+
+---
+
+### virtual address space | **permissions**
+
+**every** region has its own permissions...
+
+| permissions | holds | allowed |
+|---|---|---|
+| <scb>r-xp</scb> | code | read + **execute** |
+| <scb>r--p</scb> | constants | read **only** |
+
+---
+
+### virtual address space | **permissions**
+
+**every** region has its own permissions...
+
+| permissions | holds | allowed |
+|---|---|---|
+| <scb>r-xp</scb> | code | read + **execute** |
+| <scb>r--p</scb> | constants | read **only** |
+| <scb>rw-p</scb> | data, heap, stack | read + **write** |
+
+---
+
+### virtual address space | **permissions**
+
+**every** region has its own permissions...
+
+| permissions | holds | allowed |
+|---|---|---|
+| <scb>r-xp</scb> | code | read + **execute** |
+| <scb>r--p</scb> | constants | read **only** |
+| <scb>rw-p</scb> | data, heap, stack | read + **write** |
+| <scb>---p</scb> | guard gap | **nothing** &rarr; fault |
+||
+
+---
+
+and **between** regions?
+
+---
+
+### virtual address space | **unmapped regions**
+
+<img src="img/protection/vas_2.png" height="750">
+
+---
+
+### virtual address space | **unmapped regions**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="img/protection/vas_2.png" height="450">
+
+</div>
+
+<div>
+
+accessing some addresses 
+- **segmentation fault**
+
+</div>
+</div>
+
+---
+
+### virtual address space | **unmapped regions**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_2.png" height="450">
+
+</div>
+
+<div>
+
+accessing some addresses 
+- **segmentation fault**
+- _e.g._ <scb>*NULL</scb>
+
+</div>
+</div>
+
+---
+
+### virtual address space | **unmapped regions**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_2.png" height="450">
+
+</div>
+
+<div>
+
+accessing some addresses 
+- **segmentation fault**
+- _e.g._ <scb>*NULL</scb>
+- **not** all memory is accessible
+
+</div>
+</div>
+
+---
+
+### virtual address space | **unmapped regions**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_2.png" height="450">
+
+</div>
+
+<div>
+
+system calls 
+- change accessible memory
+- <scb>sbrk()</scb>, <scb>mmap()</scb> &rarr; **add** memory
+
+</div>
+</div>
+
+---
+
+### virtual address space | **unmapped regions**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/vas_2.png" height="450">
+
+</div>
+
+<div>
+
+system calls 
+- change accessible memory
+- <scb>sbrk()</scb>, <scb>mmap()</scb> &rarr; **add** memory
+- <scb>mprotect()</scb> &rarr; change **permissions**
+
+</div>
+</div>
+
+---
+
+let's **test** it &rarr; which accesses fault, and **why**?
+
+---
+
+### <scb>segv_demo.c</scb>
+
+```C [1|12-17|38-39|41-44|46-47|48|49-50]
+/* segv_demo.c: which addresses fault, and why?  catch SIGSEGV and print the faulting address + reason */
+#define _GNU_SOURCE
+#include <signal.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+static sigjmp_buf env;
+
+static void handler(int sig, siginfo_t *si, void *ctx) {
+    printf("  SIGSEGV at %p (%s)\n", si->si_addr,
+           si->si_code == SEGV_MAPERR ? "SEGV_MAPERR: nothing mapped there" :
+           si->si_code == SEGV_ACCERR ? "SEGV_ACCERR: mapped, but not allowed" : "other");
+    siglongjmp(env, 1);
+}
+
+static void try_read(const char *what, volatile int *p) {
+    printf("read  %-22s %p\n", what, (void *)p);
+    if (sigsetjmp(env, 1) == 0) {
+        int v = *p;
+        printf("  ok, value %d\n", v);
+    }
+}
+
+static void try_write(const char *what, volatile int *p) {
+    printf("write %-22s %p\n", what, (void *)p);
+    if (sigsetjmp(env, 1) == 0) {
+        *p = 42;
+        printf("  ok\n");
+    }
+}
+
+int global = 7;
+
+int main(void) {
+    struct sigaction sa = { .sa_sigaction = handler, .sa_flags = SA_SIGINFO };
+    sigaction(SIGSEGV, &sa, NULL);
+
+    try_read("global variable", &global);
+    try_read("NULL", NULL);
+    try_read("kernel address", (int *)0xffff800000000000UL);
+    try_write("code [main]", (int *)main);
+
+    int *page = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    try_write("mmap'd page [rw]", page);
+    mprotect(page, 4096, PROT_READ);          /* ask the OS: make it read-only */
+    try_read("same page [r]", page);
+    try_write("same page [r]", page);
+    return 0;
+}
+```
+
+---
+
+### <scb>segv_demo.c</scb>
+
+```C
+/* segv_demo.c: which addresses fault, and why?  catch SIGSEGV and print the faulting address + reason */
+#define _GNU_SOURCE
+#include <signal.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+static sigjmp_buf env;
+
+static void handler(int sig, siginfo_t *si, void *ctx) {
+    printf("  SIGSEGV at %p (%s)\n", si->si_addr,
+           si->si_code == SEGV_MAPERR ? "SEGV_MAPERR: nothing mapped there" :
+           si->si_code == SEGV_ACCERR ? "SEGV_ACCERR: mapped, but not allowed" : "other");
+    siglongjmp(env, 1);
+}
+
+static void try_read(const char *what, volatile int *p) {
+    printf("read  %-22s %p\n", what, (void *)p);
+    if (sigsetjmp(env, 1) == 0) {
+        int v = *p;
+        printf("  ok, value %d\n", v);
+    }
+}
+
+static void try_write(const char *what, volatile int *p) {
+    printf("write %-22s %p\n", what, (void *)p);
+    if (sigsetjmp(env, 1) == 0) {
+        *p = 42;
+        printf("  ok\n");
+    }
+}
+
+int global = 7;
+
+int main(void) {
+    struct sigaction sa = { .sa_sigaction = handler, .sa_flags = SA_SIGINFO };
+    sigaction(SIGSEGV, &sa, NULL);
+
+    try_read("global variable", &global);
+    try_read("NULL", NULL);
+    try_read("kernel address", (int *)0xffff800000000000UL);
+    try_write("code [main]", (int *)main);
+
+    int *page = mmap(NULL, 4096, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    try_write("mmap'd page [rw]", page);
+    mprotect(page, 4096, PROT_READ);          /* ask the OS: make it read-only */
+    try_read("same page [r]", page);
+    try_write("same page [r]", page);
+    return 0;
+}
+```
+
+---
+
+prediction &rarr; which of these **fault**?
+
+---
+
+### <scb>segv_demo</scb> | **output**
+
+```
+$ ./segv_demo
+read  global variable        0xaaaaabf40068
+  ok, value 7
+read  NULL                   (nil)
+  SIGSEGV at (nil) (SEGV_MAPERR: nothing mapped there)
+read  kernel address         0xffff800000000000
+  SIGSEGV at 0xffff800000000000 (SEGV_MAPERR: nothing mapped there)
+write code [main]            0xaaaaabf20a54
+  SIGSEGV at 0xaaaaabf20a54 (SEGV_ACCERR: mapped, but not allowed)
+write mmap'd page [rw]       0xffff8a9ca000
+  ok
+read  same page [r]          0xffff8a9ca000
+  ok, value 42
+write same page [r]          0xffff8a9ca000
+  SIGSEGV at 0xffff8a9ca000 (SEGV_ACCERR: mapped, but not allowed)
+```
+
+[64-bit ARM Linux]
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | | mapped, readable |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | | nothing mapped |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | | **kernel** half |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **kernel** half |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **kernel** half |
+| write own code | | code is **read-only** |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **kernel** half |
+| write own code | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | code is **read-only** |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **kernel** half |
+| write own code | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | code is **read-only** |
+| write after <scb>mprotect()</scb> | | **OS** changed permissions |
+
+---
+
+### <scb>segv_demo</scb> | **results**
+
+| access | result | why |
+|---|---|---|
+| read global | **<span style="background-color: green; color: white;">&nbsp; ok &nbsp;</span>** | mapped, readable |
+| read <scb>NULL</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | nothing mapped |
+| read kernel address | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **kernel** half |
+| write own code | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | code is **read-only** |
+| write after <scb>mprotect()</scb> | **<span style="background-color: darkred; color: white;">&nbsp; fault &nbsp;</span>** | **OS** changed permissions |
+||
+
+---
+
+### <scb>NULL</scb> | **always** faults?
+
+<sc>Linux</sc> refuses to map **low** addresses:
+
+```
+$ cat /proc/sys/vm/mmap_min_addr
+32768
+```
+
+- <scb>NULL</scb> + small offsets &rarr; **always** fault
+
+<font size="6">[<scb>32 KiB</scb> on this ARM64 box, <scb>64 KiB</scb> typical on <sc>x86</sc>]</font>
+
+---
+
+what does <scb>*NULL</scb> do in <scb>xv6</scb>?
+
+---
+
+what does <scb>*NULL</scb> do in <scb>xv6</scb>?
+
+**reads** first instruction of program!
+
+---
+
+### <scb>xv6</scb> | **NULL**
+
+see <scb>Makefile</scb>
+
+```
+$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
+```
+
+---
+
+### <scb>xv6</scb> | **NULL**
+
+see <scb>Makefile</scb>
+
+```
+$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $@ $^
+```
+
+- user programs linked at address <scb>0</scb>
+- **no** <scb>NULL</scb> guard!
+
+---
+
+<!-- .slide: data-background-color="black" data-background-image="./img/protection/matrix_code.png" data-background-size="cover" data-background-opacity="0.6" -->
+
+<br><br><br>
+
+<font color="white">if virtual address spaces provide a **virtual** world...</font>
+
+<br><br><br><br><br><br>
+
+<font size="4" color="grey">[The Matrix, 1999, Warner Bros. Pictures]</font>
+
+---
+
+<!-- .slide: data-background-color="black" data-background-image="./img/protection/matrix_code.png" data-background-size="cover" data-background-opacity="0.6" -->
+
+<br><br><br>
+
+<font color="white">if virtual address spaces provide a **virtual** world...</font>
+
+<font color="#7CFC00">...what is the world of the **real**?</font>
+
+<br><br><br><br>
+
+<font size="4" color="grey">[The Matrix, 1999, Warner Bros. Pictures]</font>
+
+---
+
+<!-- .slide: data-background-color="black" -->
+
+<img src="./img/protection/matrix_pills.png" height="600">
+
+<font color="#7CFC00">OS == red pill?</font>
+
+<font size="4" color="grey">[The Matrix, 1999, Warner Bros. Pictures]</font>
+
+---
+
+### virtual vs **physical**
+
+- process can access &rarr; **subset** of physical memory
+
+---
+
+### virtual vs **physical**
+
+- process can access &rarr; **subset** of physical memory
+- OS **controls** which subset
+
+---
+
+### virtual vs **physical**
+
+- process can access &rarr; **subset** of physical memory
+- OS **controls** which subset
+- loads/stores &rarr; always **virtual** addresses
+
+---
+
+### virtual vs **physical**
+
+<img src="./img/protection/virt_phys_1.png" height="380">
+
+what converts virtual &rarr; **physical**?
+
+---
+
+### virtual vs **physical**
+
+<img src="./img/protection/virt_phys_2.png" height="380">
+
+**hardware** &rarr; **<span style="background-color: darkred; color: white;">&nbsp; memory management unit &nbsp;</span>** [<sc>MMU</sc>]
+
+---
+
+so, how many **kinds** of address spaces?
+
+---
+
+### address spaces | **how many?**
+
+<img src="./img/protection/layers_1.png" height="500">
+
+---
+
+### address spaces | **how many?**
+
+<img src="./img/protection/layers_2.png" height="500">
+
+---
+
+### address spaces | **how many?**
+
+<img src="./img/protection/layers_3.png" height="500">
+
+---
+
+<!-- .slide: data-background-color="black" -->
+
+<img src="./img/protection/inception.jpg" height="560">
+
+<font color="white">in an address space...could you dive into a **deeper** one?</font>
+
+<font size="4" color="grey">[Inception, 2010, Warner Bros. Pictures]</font>
+
+---
+
+so...what does the <sc>MMU</sc> do?
+
+---
+
+### <sc>MMU</sc> | **memory management unit**
+
+- program generates addresses &rarr; **virtual**
+
+---
+
+### <sc>MMU</sc> | **memory management unit**
+
+- program generates addresses &rarr; **virtual**
+- <sc>MMU</sc> &rarr; **translates** virtual &rarr; physical
+
+---
+
+### <sc>MMU</sc> | **memory management unit**
+
+- program generates addresses &rarr; **virtual**
+- <sc>MMU</sc> &rarr; **translates** virtual &rarr; physical
+- another level of **indirection**
+
+---
+
+```
+all problems in computer science can be solved by another level of indirection
+
+&rarr; David Wheeler
+
+```
+
+---
+
+### <sc>MMU</sc> | **as a function**
+
+$$f(\text{virtual}) \rightarrow \text{physical}$$
+
+---
+
+### <sc>MMU</sc> | **as a function**
+
+$$f(\text{virtual}) \rightarrow \text{physical}$$
+
+is that **all**?
+
+---
+
+### <sc>MMU</sc> | **as a function**
+
+$$f(\text{virtual}, \text{?}) \rightarrow \text{physical}$$
+
+what's missing?
+
+---
+
+### <sc>MMU</sc> | **as a function**
+
+$$f(\text{virtual}, \color{darkred}{\text{process}}) \rightarrow \text{physical}$$
+
+same virtual address, **two** processes
+- **different** physical memory
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_1.png" height="420">
+
+- everything **left** of <sc>MMU</sc> &rarr; **virtual**
+- everything **right** &rarr; **physical**
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_1.png" height="420">
+
+_"what if MMU sat between cache and memory?"_
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_2.png" height="420">
+
+- cache &rarr; holds **virtual** addresses
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_2.png" height="420">
+
+- cache &rarr; holds **virtual** addresses
+- context switch &rarr; **new** virtual address space
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_2.png" height="420">
+
+- cache &rarr; holds **virtual** addresses
+- context switch &rarr; **new** virtual address space
+    - old cache contents &rarr; **meaningless**
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+<img src="./img/protection/mmu_place_2.png" height="420">
+
+- cache &rarr; holds **virtual** addresses
+- context switch &rarr; **new** virtual address space
+    - old cache contents &rarr; **meaningless**
+
+flush **entire** cache **<span style="background-color: darkred; color: white;">&nbsp; on every context switch! &nbsp;</span>**
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+| design | cache uses | on context switch |
+|---|---|---|
+| <sc>MMU</sc> after cache <br> [old <sc>ARM</sc>: <sc>ARMv4</sc>/<sc>v5</sc>] | **virtual** | **flush** entire cache |
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+| design | cache uses | on context switch |
+|---|---|---|
+| <sc>MMU</sc> after cache <br> [old <sc>ARM</sc>: <sc>ARMv4</sc>/<sc>v5</sc>] | **virtual** | **flush** entire cache |
+| <sc>MMU</sc> before cache | **physical** | nothing to flush |
+
+---
+
+### <sc>MMU</sc> | **where?**
+
+| design | cache uses | on context switch |
+|---|---|---|
+| <sc>MMU</sc> after cache <br> [old <sc>ARM</sc>: <sc>ARMv4</sc>/<sc>v5</sc>] | **virtual** | **flush** entire cache |
+| <sc>MMU</sc> before cache | **physical** | nothing to flush |
+| modern <sc>L1</sc> | virtually-indexed, <br> **physically-tagged** <br> + address-space IDs [<sc>ASID</sc>s] | nothing to flush |
+||
+
+Note:
+- lecture: MMU-after-cache means flushing on every switch (true for VIVT caches, e.g. ARMv4/v5). Modern L1s are VIPT, and tagged TLBs/ASIDs avoid flushes.
+
+---
+
+so, how could we **build** an <sc>MMU</sc>?
+
+---
+
+simplest idea &rarr; **contiguous** allocation
+
+---
+
+simplest idea &rarr; **contiguous** allocation
+
+- each process 
+    - one **contiguous** chunk of physical memory
+
+---
+
+simplest idea &rarr; **contiguous** allocation
+
+- each process 
+    - one **contiguous** chunk of physical memory
+- chunk includes **everything**
+    - code, data, heap, stack
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_1.png" height="620">
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_2.png" height="620">
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_3.png" height="620">
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_4.png" height="620">
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_4.png" height="620">
+
+look familiar?
+
+---
+
+what can go wrong?
+
+---
+
+### contiguous allocation
+
+<img src="./img/protection/contig_4.png" height="620">
+
+**external fragmentation**!
+
+<br>
+
+remember the <scb>malloc()</scb> lecture
+
+---
+
+what other problems can happen?
+
+---
+
+### contiguous allocation | **cons**
+
+| problem | why |
+|---|---|
+| **size**? | how big will heap, stack get? <br> _e.g._ a new browser tab? |
+
+---
+
+### contiguous allocation | **cons**
+
+| problem | why |
+|---|---|
+| **size**? | how big will heap, stack get? <br> _e.g._ a new browser tab? |
+| **waste** | most processes never use their maximum |
+
+---
+
+### contiguous allocation | **cons**
+
+| problem | why |
+|---|---|
+| **size**? | how big will heap, stack get? <br> _e.g._ a new browser tab? |
+| **waste** | most processes never use their maximum |
+| **fragmentation** | free regions between processes <br> big process may not fit |
+||
+
+---
+
+but...**very** simple hardware!
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+<img src="./img/protection/basebound_1.png" height="560">
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/basebound_1.png" height="330">
+
+</div>
+
+<div>
+
+1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
+
+</div>
+</div>
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/basebound_1.png" height="330">
+
+</div>
+
+<div>
+
+1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
+2. **relocate** &rarr; add process's <scb>start</scb> [relocation]
+
+</div>
+</div>
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/protection/basebound_1.png" height="330">
+
+</div>
+
+<div>
+
+1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
+2. **relocate** &rarr; add process's <scb>start</scb> [relocation]
+3. send to **physical** memory
+
+</div>
+</div>
+
+---
+
+one **compare** + one **add** &rarr; per memory access!
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+$$pa = \begin{cases} va + relocation & \text{if } va < bounds \\\\ \text{fault} & \text{otherwise} \end{cases}$$
+
+---
+
+### example | **proc** <scb>A</scb>
+
+- relocation = <scb>0x40000</scb>
+- bounds = <scb>0x10000</scb>
+
+<scb>va = 0x2345</scb> &rarr; ?
+
+---
+
+### example | **proc** <scb>A</scb>
+
+<img src="./img/protection/basebound_2.png" height="560">
+
+---
+
+### example | **proc** <scb>A</scb>
+
+<img src="./img/protection/basebound_2.png" height="560">
+
+<scb>0x2345 + 0x40000 = 0x42345</scb>
+
+---
+
+### example | **proc** <scb>A</scb>
+
+- relocation = <scb>0x40000</scb>
+- bounds = <scb>0x10000</scb>
+
+<scb>va = 0x12000</scb> &rarr; ?
+
+---
+
+### example | **proc** <scb>A</scb>
+
+<img src="./img/protection/basebound_3.png" height="560">
+
+---
+
+### example | **proc** <scb>A</scb>
+
+<img src="./img/protection/basebound_3.png" height="560">
+
+<scb>0x12000 &ge; 0x10000</scb> &rarr; **fault**!
+
+- OS sends <scb>SIGSEGV</scb>
+
+Note:
+- original slide calls this a "page-fault exception"; with base+bounds there are no pages: it is a protection/bounds fault (x86 segment-limit violation → #GP).
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+who sets bounds/relocation registers?
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+who sets bounds/relocation registers?
+
+- **kernel** only &rarr; sensitive instructions
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+who sets bounds/relocation registers?
+
+- **kernel** only &rarr; sensitive instructions
+- context switch &rarr; load **next** process's values
+
+---
+
+### <sc>MMU</sc> | **base + bounds**
+
+who sets bounds/relocation registers?
+
+- **kernel** only &rarr; sensitive instructions
+- context switch &rarr; load **next** process's values
+
+process can **never** change its own bounds!
+
+---
+
+does real hardware do this?
+
+---
+
+does real hardware do this?
+
+## **yes!**
+
+<sc>x86</sc> **segmentation**
+
+---
+
+### <sc>x86</sc> | **segmentation**
+
+<img src="./img/protection/x86_seg.png" height="420">
+
+every segment &rarr; **base** + **limit** [+ privilege level]
+
+---
+
+### <scb>xv6</scb> | <scb>seginit()</scb> [<scb>vm.c</scb>]
+
+```C [1-2|7-8|9-10|11]
+void
+seginit(void)
+{
+  struct cpu *c;
+
+  c = &cpus[cpuid()];
+  c->gdt[SEG_KCODE] = SEG(STA_X|STA_R, 0, 0xffffffff, 0);
+  c->gdt[SEG_KDATA] = SEG(STA_W, 0, 0xffffffff, 0);
+  c->gdt[SEG_UCODE] = SEG(STA_X|STA_R, 0, 0xffffffff, DPL_USER);
+  c->gdt[SEG_UDATA] = SEG(STA_W, 0, 0xffffffff, DPL_USER);
+  lgdt(c->gdt, sizeof(c->gdt));
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>seginit()</scb> [<scb>vm.c</scb>]
+
+```C
+void
+seginit(void)
+{
+  struct cpu *c;
+
+  c = &cpus[cpuid()];
+  c->gdt[SEG_KCODE] = SEG(STA_X|STA_R, 0, 0xffffffff, 0);
+  c->gdt[SEG_KDATA] = SEG(STA_W, 0, 0xffffffff, 0);
+  c->gdt[SEG_UCODE] = SEG(STA_X|STA_R, 0, 0xffffffff, DPL_USER);
+  c->gdt[SEG_UDATA] = SEG(STA_W, 0, 0xffffffff, DPL_USER);
+  lgdt(c->gdt, sizeof(c->gdt));
+}
+```
+
+---
+
+### <scb>xv6</scb> | **segments**
+
+| field | value |
+|---|---|
+| base | <scb>0</scb> |
+
+---
+
+### <scb>xv6</scb> | **segments**
+
+| field | value |
+|---|---|
+| base | <scb>0</scb> |
+| limit | <scb>0xffffffff</scb> [<scb>4 GiB</scb>] |
+
+---
+
+### <scb>xv6</scb> | **segments**
+
+| field | value |
+|---|---|
+| base | <scb>0</scb> |
+| limit | <scb>0xffffffff</scb> [<scb>4 GiB</scb>] |
+| user vs kernel | privilege **only** [<scb>DPL_USER</scb>] |
+||
+
+---
+
+### <scb>xv6</scb> | **segments**
+
+| field | value |
+|---|---|
+| base | <scb>0</scb> |
+| limit | <scb>0xffffffff</scb> [<scb>4 GiB</scb>] |
+| user vs kernel | privilege **only** [<scb>DPL_USER</scb>] |
+||
+
+segments cover **all** memory &rarr; do **nothing**!
+
+---
+
+segments cover **all** memory &rarr; do **nothing**!
+
+real protection &rarr; **paging** [next lecture]
+
+---
+
+### <sc>x86</sc> | **segmentation**
+
+_e.g._ <sc>x86-64</sc> &rarr; segment bases/limits **ignored**
+- except <scb>fs</scb>/<scb>gs</scb>
+- used for **thread-local** storage
+
+---
+
+### base + bounds | **summary**
+
+| | |
+|---|---|
+| **pros** | **trivial** hardware <br> [compare + add] |
+
+---
+
+### base + bounds | **summary**
+
+| | |
+|---|---|
+| **pros** | **trivial** hardware <br> [compare + add] |
+| | overlapping virtual addresses &rarr; **isolation** |
+
+---
+
+### base + bounds | **summary**
+
+| | |
+|---|---|
+| **pros** | **trivial** hardware <br> [compare + add] |
+| | overlapping virtual addresses &rarr; **isolation** |
+| **cons** | **contiguous** allocation |
+
+---
+
+### base + bounds | **summary**
+
+| | |
+|---|---|
+| **pros** | **trivial** hardware <br> [compare + add] |
+| | overlapping virtual addresses &rarr; **isolation** |
+| **cons** | **contiguous** allocation |
+| | must **predict** process size |
+
+---
+
+### base + bounds | **summary**
+
+| | |
+|---|---|
+| **pros** | **trivial** hardware <br> [compare + add] |
+| | overlapping virtual addresses &rarr; **isolation** |
+| **cons** | **contiguous** allocation |
+| | must **predict** process size |
+| | external **fragmentation** |
+||
+
+---
+
+### memory protection | **summary**
+
+| approach | hardware | catch |
+|---|---|---|
+| **software** <br> [memory/type safety] | none | **every** load/store pays |
+
+---
+
+### memory protection | **summary**
+
+| approach | hardware | catch |
+|---|---|---|
+| **software** <br> [memory/type safety] | none | **every** load/store pays |
+| **MPU** | regions | **one** shared address space |
+
+---
+
+### memory protection | **summary**
+
+| approach | hardware | catch |
+|---|---|---|
+| **software** <br> [memory/type safety] | none | **every** load/store pays |
+| **MPU** | regions | **one** shared address space |
+| **base + bounds** | relocation + bounds | **contiguous** allocation |
+||
+
+---
+
+so, what do we **really** want?
+
+---
+
+### memory protection | **want**
+
+- **non-contiguous** physical allocation
+
+---
+
+### memory protection | **want**
+
+- **non-contiguous** physical allocation
+- **subset** of physical memory for each process
+
+---
+
+### memory protection | **want**
+
+- **non-contiguous** physical allocation
+- **subset** of physical memory for each process
+- **exceptions** for accesses outside that subset
+
+---
+
+### memory protection | **want**
+
+- **non-contiguous** physical allocation
+- **subset** of physical memory for each process
+- **exceptions** for accesses outside that subset
+- **per-region** permissions [read/write/execute]
+
+---
+
+**next topic** &rarr; page tables
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>
