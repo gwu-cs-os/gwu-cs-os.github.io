@@ -643,7 +643,7 @@ so, store only the **non-empty** parts...
 
 |||
 |---|---|
-| ACL | **column** of matrix |
+| ACL | **<span style="background-color: darkred; color: white;">&nbsp; column &nbsp;</span>** of matrix |
 
 </div>
 </div>
@@ -663,7 +663,7 @@ so, store only the **non-empty** parts...
 
 |||
 |---|---|
-| ACL | **column** of matrix |
+| ACL | **<span style="background-color: darkred; color: white;">&nbsp; column &nbsp;</span>** of matrix |
 | stored | with each **resource** <br> [metadata, _e.g._ in inode] |
 
 </div>
@@ -684,7 +684,7 @@ so, store only the **non-empty** parts...
 
 |||
 |---|---|
-| ACL | **column** of matrix |
+| ACL | **<span style="background-color: darkred; color: white;">&nbsp; column &nbsp;</span>** of matrix |
 | stored | with each **resource** <br> [metadata, _e.g._ in inode] |
 | check | **every** access <br> is principal on the list? |
 ||
@@ -702,7 +702,7 @@ ACLs on real systems?
 
 | system | ACLs |
 |---|---|
-| <sc>Windows</sc> | since <sc>NT</sc> [1993] &rarr; files, registry, processes... |
+| <sc>Windows</sc> | since <sc>NT</sc> [1993] <br> files, registry, processes... |
 
 ---
 
@@ -710,8 +710,8 @@ ACLs on real systems?
 
 | system | ACLs |
 |---|---|
-| <sc>Windows</sc> | since <sc>NT</sc> [1993] &rarr; files, registry, processes... |
-| <sc>Linux</sc> | owner/group/other **mode bits** + POSIX ACLs [since 2.6] |
+| <sc>Windows</sc> | since <sc>NT</sc> [1993] <br> files, registry, processes... |
+| <sc>Linux</sc> | owner/group/other **mode bits** <br> + POSIX ACLs [since 2.6] |
 ||
 
 Note:
@@ -861,7 +861,7 @@ ACL &rarr; a **column** of the matrix...what about a **row**?
 
 |||
 |---|---|
-| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability table | **<span style="background-color: darkred; color: white;">&nbsp; row &nbsp;</span>** of matrix <br> [stored with the **principal**] |
 
 </div>
 </div>
@@ -881,7 +881,7 @@ ACL &rarr; a **column** of the matrix...what about a **row**?
 
 |||
 |---|---|
-| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability table | **<span style="background-color: darkred; color: white;">&nbsp; row &nbsp;</span>** of matrix <br> [stored with the **principal**] |
 | capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
 
 </div>
@@ -902,7 +902,7 @@ ACL &rarr; a **column** of the matrix...what about a **row**?
 
 |||
 |---|---|
-| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability table | **<span style="background-color: darkred; color: white;">&nbsp; row &nbsp;</span>** of matrix <br> [stored with the **principal**] |
 | capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
 | having it | **is** the right to access |
 
@@ -924,7 +924,7 @@ ACL &rarr; a **column** of the matrix...what about a **row**?
 
 |||
 |---|---|
-| capability table | **row** of matrix <br> [stored with the **principal**] |
+| capability table | **<span style="background-color: darkred; color: white;">&nbsp; row &nbsp;</span>** of matrix <br> [stored with the **principal**] |
 | capability | **index** into that table <br> _e.g._ cap <scb>0</scb> &rarr; write file 1 |
 | having it | **is** the right to access |
 | check | is the entry **there**? &rarr; **fast** |
@@ -1242,23 +1242,17 @@ ACLs vs capabilities &rarr; how do they **compare**?
 
 ---
 
-### ACLs vs capabilities
-
 | operation | ACLs | capabilities |
 |---|---|---|
 | **check** | scan the list | is entry there? |
 
 ---
 
-### ACLs vs capabilities
-
 | operation | ACLs | capabilities |
 |---|---|---|
 | **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
 
 ---
-
-### ACLs vs capabilities
 
 | operation | ACLs | capabilities |
 |---|---|---|
@@ -1267,16 +1261,12 @@ ACLs vs capabilities &rarr; how do they **compare**?
 
 ---
 
-### ACLs vs capabilities
-
 | operation | ACLs | capabilities |
 |---|---|---|
 | **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
 | **delegate** <br> [give rights to others] | add to the list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | copy cap to other table &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** |
 
 ---
-
-### ACLs vs capabilities
 
 | operation | ACLs | capabilities |
 |---|---|---|
@@ -1286,8 +1276,6 @@ ACLs vs capabilities &rarr; how do they **compare**?
 
 ---
 
-### ACLs vs capabilities
-
 | operation | ACLs | capabilities |
 |---|---|---|
 | **check** | scan the list &rarr; **<span style="background-color: darkred; color: white;">&nbsp; slow &nbsp;</span>** | is entry there? &rarr; **<span style="background-color: green; color: white;">&nbsp; fast &nbsp;</span>** |
@@ -1295,8 +1283,6 @@ ACLs vs capabilities &rarr; how do they **compare**?
 | **revoke** <br> [take rights back] | remove from list &rarr; **<span style="background-color: green; color: white;">&nbsp; easy &nbsp;</span>** | find **all** copies &rarr; **<span style="background-color: darkred; color: white;">&nbsp; hard &nbsp;</span>** |
 
 ---
-
-### ACLs vs capabilities
 
 | operation | ACLs | capabilities |
 |---|---|---|
@@ -1306,8 +1292,6 @@ ACLs vs capabilities &rarr; how do they **compare**?
 | **audit** <br> [what can P access?] | scan **every** resource | read P's table |
 
 ---
-
-### ACLs vs capabilities
 
 | operation | ACLs | capabilities |
 |---|---|---|
@@ -2108,20 +2092,20 @@ so, how do we **build** a secure OS?
 
 ---
 
-### secure OSes
+### secure OSes | **reference monitor**
 
 - must ensure **integrity** of the reference monitor
 
 ---
 
-### secure OSes
+### secure OSes | **reference monitor**
 
 - must ensure **integrity** of the reference monitor
 - must be implemented **somewhere** &rarr; the **kernel**
 
 ---
 
-### secure OSes
+### secure OSes | **reference monitor**
 
 - must ensure **integrity** of the reference monitor
 - must be implemented **somewhere** &rarr; the **kernel**
@@ -2702,7 +2686,7 @@ how is RBAC used in **practice**?
 
 | system | RBAC? |
 |---|---|
-| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs <br> [groups &asymp; poor-man's roles] |
 
 ---
 
@@ -2710,7 +2694,7 @@ how is RBAC used in **practice**?
 
 | system | RBAC? |
 |---|---|
-| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs <br> [groups &asymp; poor-man's roles] |
 | [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
 
 ---
@@ -2719,7 +2703,7 @@ how is RBAC used in **practice**?
 
 | system | RBAC? |
 |---|---|
-| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs <br> [groups &asymp; poor-man's roles] |
 | [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
 | [<sc>Kubernetes</sc>](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) | <scb>Role</scb> + <scb>RoleBinding</scb> |
 
@@ -2729,7 +2713,7 @@ how is RBAC used in **practice**?
 
 | system | RBAC? |
 |---|---|
-| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs [groups &asymp; poor-man's roles] |
+| <sc>Linux</sc> [default] | **no** native RBAC <br> users, groups, ACLs <br> [groups &asymp; poor-man's roles] |
 | [<sc>SELinux</sc>](https://selinuxproject.org/page/RBAC) | user &rarr; **role** &rarr; type [domain] |
 | [<sc>Kubernetes</sc>](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) | <scb>Role</scb> + <scb>RoleBinding</scb> |
 | databases [<sc>PostgreSQL</sc>] | <scb>CREATE ROLE</scb>, <scb>GRANT</scb> |

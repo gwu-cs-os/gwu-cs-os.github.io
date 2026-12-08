@@ -1,0 +1,3953 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+        
+            <link rel="icon" href="assets/sibin.integral.favicon.ico">
+        
+
+        <link rel="stylesheet" href="assets/reveal-js/dist/reveal.css" />
+
+        
+            <link rel="stylesheet" href="assets/custom.sibin.css" />
+        
+        
+            <link rel="stylesheet" href="assets/monokai.css" />
+        
+
+        
+            
+        
+            
+        
+    </head>
+    <body>
+        <div class="reveal">
+            <div class="slides">
+                <section data-markdown
+                
+                    data-separator="^\s*---\s*$"
+                
+                    data-separator-vertical="^\s*-v-\s*$"
+                
+                    data-separator-notes="^Notes?:"
+                
+                    data-charset="utf-8"
+                
+                    data-auto-animate="True"
+                
+                >
+                    <textarea data-template>
+                        ## **page tables**
+### memory protection | **paging**
+
+##  **operating systems**
+### csci 3411
+### Prof. **Sibin Mohan**
+
+<br>
+
+_<font size="5"> acknowledgments: some content modified from Silberschatz et al. and West</font>_
+
+---
+
+so far we've seen...
+
+---
+
+### recap | **so far**
+
+| idea | what | detail |
+|---|---|---|
+| **virtual address space** | each process &rarr; **own** addresses | same address <br> &rarr; **different** memory |
+
+---
+
+### recap | **so far**
+
+| idea | what | detail |
+|---|---|---|
+| **virtual address space** | each process &rarr; **own** addresses | same address <br> &rarr; **different** memory |
+| **buddy allocator** | hands out **frames** of physical memory | power-of-two sizes |
+
+---
+
+### recap | **so far**
+
+| idea | what | detail |
+|---|---|---|
+| **virtual address space** | each process &rarr; **own** addresses | same address <br> &rarr; **different** memory |
+| **buddy allocator** | hands out **frames** of physical memory | power-of-two sizes |
+| **protection** | process can't touch **others'** memory | needs **hardware** help |
+||
+
+---
+
+### virtual memory | **hardware support**
+
+hardware support for virtual address spaces:
+
+---
+
+### virtual memory | **hardware support**
+
+hardware support for virtual address spaces:
+
+$$f(virt, pid) \rightarrow phys$$
+
+---
+
+### virtual memory | **hardware support**
+
+hardware support for virtual address spaces:
+
+$$f(virt, pid) \rightarrow phys$$
+
+- **OS** controls <scb>$f$</scb>
+    - mapping virtual &rarr; physical
+
+---
+
+### virtual memory | **hardware support**
+
+hardware support for virtual address spaces:
+
+$$f(virt, pid) \rightarrow phys$$
+
+- **OS** controls <scb>$f$</scb>
+    - mapping virtual &rarr; physical
+- physical memory &rarr; need **not** be contiguous
+
+---
+
+today &rarr; page-based memory protection via **<span style="background-color: darkred; color: white;">&nbsp; page tables &nbsp;</span>**
+
+---
+
+## contiguous vs **non-contiguous**
+
+---
+
+### memory | **contiguous**
+
+virtual pages &rarr; **contiguous** physical frames
+
+<img src="./img/page_tables/contig_1.png" height="660">
+
+---
+
+### memory | **non-contiguous**
+
+virtual pages &rarr; **scattered** physical frames
+
+<img src="./img/page_tables/contig_2.png" height="660">
+
+---
+
+### memory | **non-contiguous**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/contig_2.png" height="400">
+
+</div>
+
+<div>
+
+- contiguous in **virtual** memory
+
+</div>
+</div>
+
+---
+
+### memory | **non-contiguous**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/contig_2.png" height="400">
+
+</div>
+
+<div>
+
+- contiguous in **virtual** memory
+- **scattered** in physical memory
+
+</div>
+</div>
+
+---
+
+### memory | **non-contiguous**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/contig_2.png" height="400">
+
+</div>
+
+<div>
+
+- contiguous in **virtual** memory
+- **scattered** in physical memory
+- **no** external fragmentation!
+
+</div>
+</div>
+
+---
+
+why does this matter?
+
+---
+
+### non-contiguous | **why does it matter?**
+
+- <scb>sbrk(x)</scb> with <scb>x</scb> **not** a power of two
+
+---
+
+### non-contiguous | **why does it matter?**
+
+- <scb>sbrk(x)</scb> with <scb>x</scb> **not** a power of two
+- satisfy it with **N** different buddy allocations
+
+---
+
+### non-contiguous | **why does it matter?**
+
+- <scb>sbrk(x)</scb> with <scb>x</scb> **not** a power of two
+- satisfy it with **N** different buddy allocations
+- buddy pieces &rarr; **not** next to each other
+
+---
+
+### non-contiguous | **why does it matter?**
+
+- <scb>sbrk(x)</scb> with <scb>x</scb> **not** a power of two
+- satisfy it with **N** different buddy allocations
+- buddy pieces &rarr; **not** next to each other
+
+<br>
+
+map them **side by side** in virtual memory!
+
+---
+
+## **paging**
+
+---
+
+### paging | **terms**
+
+divide memory into **fixed-size** pieces:
+
+---
+
+### paging | **terms**
+
+divide memory into **fixed-size** pieces:
+
+|||
+|----|----|
+| **frame** | fixed-size piece of **physical** memory |
+
+---
+
+### paging | **terms**
+
+divide memory into **fixed-size** pieces:
+
+|||
+|----|----|
+| **frame** | fixed-size piece of **physical** memory |
+| **page** | **<span style="background-color: darkred; color: white;">&nbsp;same-size&nbsp;</span>** piece of **virtual** memory |
+
+---
+
+### paging | **terms**
+
+divide memory into **fixed-size** pieces:
+
+|||
+|----|----|
+| **frame** | fixed-size piece of **physical** memory |
+| **page** | **<span style="background-color: darkred; color: white;">&nbsp;same-size&nbsp;</span>** piece of **virtual** memory |
+| **MMU** | translates **pages** &rarr; **frames** |
+||
+
+---
+
+### paging | **sizes**
+
+- size &rarr; **power of two**
+
+---
+
+### paging | **sizes**
+
+- size &rarr; **power of two**
+- x86 &rarr; <scb>4 KiB</scb>
+    - also <scb>2 MiB</scb>/<scb>4 MiB</scb>, <scb>1 GiB</scb> **huge** pages
+
+---
+
+### paging | **sizes**
+
+- size &rarr; **power of two**
+- x86 &rarr; <scb>4 KiB</scb>
+    - also <scb>2 MiB</scb>/<scb>4 MiB</scb>, <scb>1 GiB</scb> **huge** pages
+- smallest buddy allocation &rarr; **one frame** [<scb>4 KiB</scb>]
+
+---
+
+let's say a process asks for memory...
+
+---
+
+### paging | **allocation**
+
+1. kernel allocates **frames** [buddy allocator]
+
+---
+
+### paging | **allocation**
+
+1. kernel allocates **frames** [buddy allocator]
+2. maps them into **pages** of the process
+
+---
+
+### paging | **allocation**
+
+1. kernel allocates **frames** [buddy allocator]
+2. maps them into **pages** of the process
+
+<br>
+
+but...what's the **catch**?
+
+---
+
+### paging | **cons**
+
+- **internal** fragmentation
+    - ask for <scb>100</scb> bytes &rarr; get <scb>4096</scb>
+
+---
+
+### paging | **cons**
+
+- **internal** fragmentation
+    - ask for <scb>100</scb> bytes &rarr; get <scb>4096</scb>
+- protection **granularity** &rarr; one page
+    - can't protect anything **smaller** than a page
+
+---
+
+how does MMU **find** the frame for an address?
+
+---
+
+### address translation
+
+split every virtual address into:
+
+---
+
+### address translation
+
+split every virtual address into:
+
+|||
+|----|----|
+| **page number** [<scb>p</scb>] | index into **page table** |
+
+---
+
+### address translation
+
+split every virtual address into:
+
+|||
+|----|----|
+| **page number** [<scb>p</scb>] | index into **page table** |
+| **page offset** [<scb>d</scb>] | byte **within** that page |
+||
+
+---
+
+### address translation
+
+32-bit address, <scb>4 KiB</scb> pages:
+
+<img src="./img/page_tables/addr_bits_1.png" height="300">
+
+---
+
+### example | <scb>p = 15</scb>, <scb>d = 2048</scb>
+
+<img src="./img/page_tables/addr_bits_2.png" height="360">
+
+---
+
+### address translation | **in general**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>m</scb> | bits in a virtual address | address space <scb>$2^m$</scb> |
+
+---
+
+### address translation | **in general**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>m</scb> | bits in a virtual address | address space <scb>$2^m$</scb> |
+| <scb>n</scb> | bits of offset | page size <scb>$2^n$</scb> |
+||
+
+---
+
+### address translation | **in general**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>m</scb> | bits in a virtual address | address space <scb>$2^m$</scb> |
+| <scb>n</scb> | bits of offset | page size <scb>$2^n$</scb> |
+||
+
+<img src="./img/page_tables/addr_bits_generic.png" height="360">
+
+---
+
+### address translation | **in general**
+
+<img src="./img/page_tables/addr_bits_generic.png" height="260">
+
+$$p = \left\lfloor \frac{va}{2^n} \right\rfloor \qquad d = va \bmod 2^n$$
+
+---
+
+### address translation | **in general**
+
+<img src="./img/page_tables/addr_bits_generic.png" height="260">
+
+$$p = \left\lfloor \frac{va}{2^n} \right\rfloor \qquad d = va \bmod 2^n$$
+
+MMU &rarr; <scb>$f(p, d) = frame(p) \cdot 2^n + d$</scb>
+
+---
+
+let's try **tiny** pages...
+
+---
+
+### example | **8-byte** pages
+
+- <scb>$8 = 2^3$</scb> &rarr; lowest <scb>3</scb> bits = **offset**
+
+---
+
+### example | **8-byte** pages
+
+- <scb>$8 = 2^3$</scb> &rarr; lowest <scb>3</scb> bits = **offset**
+- remaining bits &rarr; **page number**
+
+---
+
+### example | **8-byte** pages
+
+address <scb>13</scb> &rarr; which page? which byte?
+
+---
+
+### example | **8-byte** pages
+
+<img src="./img/page_tables/eight_byte_1.png" height="640">
+
+---
+
+### example | **8-byte** pages
+
+address <scb>26</scb>?
+
+---
+
+### example | **8-byte** pages
+
+<img src="./img/page_tables/eight_byte_2.png" height="640">
+
+---
+
+### example | **8-byte** pages
+
+_C code_ for getting page/offset?
+
+---
+
+### example | **8-byte** pages
+
+_C code_ for getting page/offset?
+
+```C [1|2|3]
+unsigned va = 26;          // 11010
+unsigned p = va >> 3;      // 11010 >> 3   = 11  = 3
+unsigned d = va & (8 - 1); // 11010 & 111  = 010 = 2
+```
+
+---
+
+### example | **8-byte** pages
+
+_C code_ for getting page/offset?
+
+```C
+unsigned va = 26;          // 11010
+unsigned p = va >> 3;      // 11010 >> 3   = 11  = 3
+unsigned d = va & (8 - 1); // 11010 & 111  = 010 = 2
+```
+
+---
+
+### example | **8-byte** pages
+
+_C code_ for getting page/offset?
+
+```C
+unsigned va = 26;          // 11010
+unsigned p = va >> 3;      // 11010 >> 3   = 11  = 3
+unsigned d = va & (8 - 1); // 11010 & 111  = 010 = 2
+```
+
+<scb>4 KiB</scb> pages &rarr; <scb>va >> 12</scb> and <scb>va & 0xFFF</scb>
+
+---
+
+### example | real addresses
+
+what do **real** addresses look like?
+
+---
+
+### example | real addresses [<scb>page_split.c</scb>]
+
+```C [1|8-10|15|16-18|25-27|29-31]
+/* page_split.c: split addresses into page number + offset (and page-table indices) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <unistd.h>
+
+/* x86-32 two-level split, as in xv6 mmu.h */
+#define PDX(va) (((uint32_t)(va) >> 22) & 0x3FF)
+#define PTX(va) (((uint32_t)(va) >> 12) & 0x3FF)
+#define OFF(va) ((uint32_t)(va) & 0xFFF)
+
+int global;
+
+static void show(const char *name, void *ptr) {
+    uintptr_t va = (uintptr_t)ptr;
+    printf("%-7s va = 0x%012lx  p = 0x%09lx  d = 0x%03lx   [%3lu|%3lu|%3lu|%3lu|0x%03lx]\n",
+           name, va, va >> 12, va & 0xFFF,
+           (va >> 39) & 0x1FF, (va >> 30) & 0x1FF, (va >> 21) & 0x1FF, (va >> 12) & 0x1FF, va & 0xFFF);
+}
+
+int main(void) {
+    int local;
+    int *heap = malloc(sizeof(int));
+    printf("page size: %ld bytes\n", sysconf(_SC_PAGESIZE));
+    show("global", &global);
+    show("heap", heap);
+    show("stack", &local);
+
+    uint32_t va32 = 0x0804B7A4;                      /* a 32-bit x86 address */
+    printf("x86-32: va = 0x%08x  PDX = %u  PTX = %u  offset = 0x%03x\n",
+           va32, PDX(va32), PTX(va32), OFF(va32));
+    return 0;
+}
+```
+
+---
+
+### example | real addresses [<scb>page_split.c</scb>]
+
+```C
+/* page_split.c: split addresses into page number + offset (and page-table indices) */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <unistd.h>
+
+/* x86-32 two-level split, as in xv6 mmu.h */
+#define PDX(va) (((uint32_t)(va) >> 22) & 0x3FF)
+#define PTX(va) (((uint32_t)(va) >> 12) & 0x3FF)
+#define OFF(va) ((uint32_t)(va) & 0xFFF)
+
+int global;
+
+static void show(const char *name, void *ptr) {
+    uintptr_t va = (uintptr_t)ptr;
+    printf("%-7s va = 0x%012lx  p = 0x%09lx  d = 0x%03lx   [%3lu|%3lu|%3lu|%3lu|0x%03lx]\n",
+           name, va, va >> 12, va & 0xFFF,
+           (va >> 39) & 0x1FF, (va >> 30) & 0x1FF, (va >> 21) & 0x1FF, (va >> 12) & 0x1FF, va & 0xFFF);
+}
+
+int main(void) {
+    int local;
+    int *heap = malloc(sizeof(int));
+    printf("page size: %ld bytes\n", sysconf(_SC_PAGESIZE));
+    show("global", &global);
+    show("heap", heap);
+    show("stack", &local);
+
+    uint32_t va32 = 0x0804B7A4;                      /* a 32-bit x86 address */
+    printf("x86-32: va = 0x%08x  PDX = %u  PTX = %u  offset = 0x%03x\n",
+           va32, PDX(va32), PTX(va32), OFF(va32));
+    return 0;
+}
+```
+
+---
+
+### example | real addresses | **results**
+
+```
+$ ./page_split
+page size: 4096 bytes
+global  va = 0xaaaac751004c  p = 0xaaaac7510  d = 0x04c   [341|171| 58|272|0x04c]
+heap    va = 0xaaaaf2fb82a0  p = 0xaaaaf2fb8  d = 0x2a0   [341|171|407|440|0x2a0]
+stack   va = 0xffffd2ca9bac  p = 0xffffd2ca9  d = 0xbac   [511|511|150|169|0xbac]
+x86-32: va = 0x0804b7a4  PDX = 32  PTX = 75  offset = 0x7a4
+```
+
+[64-bit <sc>Linux</sc> on <sc>arm64</sc>, <scb>4 KiB</scb> pages]
+
+---
+
+### example | real addresses | **results**
+
+```
+$ ./page_split
+page size: 4096 bytes
+global  va = 0xaaaac751004c  p = 0xaaaac7510  d = 0x04c   [341|171| 58|272|0x04c]
+heap    va = 0xaaaaf2fb82a0  p = 0xaaaaf2fb8  d = 0x2a0   [341|171|407|440|0x2a0]
+stack   va = 0xffffd2ca9bac  p = 0xffffd2ca9  d = 0xbac   [511|511|150|169|0xbac]
+x86-32: va = 0x0804b7a4  PDX = 32  PTX = 75  offset = 0x7a4
+```
+
+- offset <scb>d</scb> &rarr; **last** <scb>3</scb> hex digits
+
+---
+
+### example | real addresses | **results**
+
+```
+$ ./page_split
+page size: 4096 bytes
+global  va = 0xaaaac751004c  p = 0xaaaac7510  d = 0x04c   [341|171| 58|272|0x04c]
+heap    va = 0xaaaaf2fb82a0  p = 0xaaaaf2fb8  d = 0x2a0   [341|171|407|440|0x2a0]
+stack   va = 0xffffd2ca9bac  p = 0xffffd2ca9  d = 0xbac   [511|511|150|169|0xbac]
+x86-32: va = 0x0804b7a4  PDX = 32  PTX = 75  offset = 0x7a4
+```
+
+- offset <scb>d</scb> &rarr; **last** <scb>3</scb> hex digits
+- <scb>[a|b|c|d|e]</scb> &rarr; four-level split
+    - later today!
+
+---
+
+## the **MMU**
+
+---
+
+### MMU | **memory management unit**
+
+sits **between** CPU and memory
+
+<img src="./img/page_tables/mmu_path.png" height="380">
+
+---
+
+### MMU | **memory management unit**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/mmu_path.png" height="300">
+
+</div>
+
+<div>
+
+- CPU works in **virtual** addresses
+
+</div>
+</div>
+
+---
+
+### MMU | **memory management unit**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/mmu_path.png" height="300">
+
+</div>
+
+<div>
+
+- CPU works in **virtual** addresses
+- caches/memory see **physical** addresses
+
+</div>
+</div>
+
+---
+
+### MMU | **what it gives us**
+
+---
+
+### MMU | **what it gives us**
+
+|||
+|----|----|
+| virtual memory | split into **pages** |
+
+---
+
+### MMU | **what it gives us**
+
+|||
+|----|----|
+| virtual memory | split into **pages** |
+| page accesses | translated to **frames** |
+
+---
+
+### MMU | **what it gives us**
+
+MMU gives us:
+
+|||
+|----|----|
+| virtual memory | split into **pages** |
+| page accesses | translated to **frames** |
+| physical allocation | **non-contiguous** |
+
+---
+
+### MMU | **what it gives us**
+
+|||
+|----|----|
+| virtual memory | split into **pages** |
+| page accesses | translated to **frames** |
+| physical allocation | **non-contiguous** |
+| level of | **indirection**! |
+||
+
+---
+
+## page **tables**
+
+---
+
+page table &rarr; an **array**:
+
+---
+
+page table &rarr; an **array**:
+
+|||
+|----|----|
+| **index** | page number <scb>p</scb> |
+
+---
+
+page table &rarr; an **array**:
+
+|||
+|----|----|
+| **index** | page number <scb>p</scb> |
+| **entry** | frame number <scb>f</scb> [+ bits] |
+
+---
+
+page table &rarr; an **array**:
+
+|||
+|----|----|
+| **index** | page number <scb>p</scb> |
+| **entry** | frame number <scb>f</scb> [+ bits] |
+| **one** per | process |
+
+---
+
+page table &rarr; an **array**:
+
+|||
+|----|----|
+| **index** | page number <scb>p</scb> |
+| **entry** | frame number <scb>f</scb> [+ bits] |
+| **one** per | process |
+| **who** writes it? | OS [kernel] |
+||
+
+---
+
+### page tables | **lookup**
+
+---
+
+### page tables | **lookup**
+
+1. split virtual address &rarr; <scb>p</scb>, <scb>d</scb>
+
+---
+
+### page tables | **lookup**
+
+1. split virtual address &rarr; <scb>p</scb>, <scb>d</scb>
+2. use <scb>p</scb> to **index** page table
+
+---
+
+### page tables | **lookup**
+
+1. split virtual address &rarr; <scb>p</scb>, <scb>d</scb>
+2. use <scb>p</scb> to **index** page table
+
+<img src="./img/page_tables/pt_lookup_1.png" height="560">
+
+---
+
+### page tables | **lookup**
+
+3. entry holds frame <scb>f</scb> &rarr; physical address <scb>f|d</scb>
+
+<img src="./img/page_tables/pt_lookup_2.png" height="560">
+
+---
+
+### page tables | **lookup**
+
+4. access **physical** memory
+
+<br>
+
+<img src="./img/page_tables/pt_lookup_3.png" height="560">
+
+---
+
+### example | **four** pages
+
+<img src="./img/page_tables/pt_map_1.png" height="660">
+
+---
+
+### example | **four** pages
+
+virtual address <scb>0</scb> &rarr; page <scb>0</scb> &rarr; entry <scb>3</scb> &rarr; frame <scb>3</scb>
+
+<img src="./img/page_tables/pt_map_2.png" height="620">
+
+---
+
+### example | **four** pages
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_map_2.png" height="420">
+
+</div>
+
+<div>
+
+- virtual pages &rarr; **contiguous**
+
+</div>
+</div>
+
+---
+
+### example | **four** pages
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_map_2.png" height="420">
+
+</div>
+
+<div>
+
+- virtual pages &rarr; **contiguous**
+- frames &rarr; **scattered**
+    - <scb>3</scb>, <scb>0</scb>, <scb>5</scb>, <scb>1</scb>
+
+</div>
+</div>
+
+---
+
+### example | **four** pages
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_map_2.png" height="420">
+
+</div>
+
+<div>
+
+- virtual pages &rarr; **contiguous**
+- frames &rarr; **scattered**
+    - <scb>3</scb>, <scb>0</scb>, <scb>5</scb>, <scb>1</scb>
+
+<br>
+
+**superpower** due to page tables!
+
+</div>
+</div>
+
+---
+
+### example | **four** pages
+
+after page <scb>3</scb> &rarr; heap pointer
+
+<img src="./img/page_tables/pt_map_3.png" height="620">
+
+---
+
+what about **unmapped regions** in virtual memory?
+
+---
+
+### page tables | **valid bit**
+
+each entry &rarr; **valid**/**invalid** bit [x86: **present**]
+
+<img src="./img/page_tables/pt_valid.png" height="620">
+
+---
+
+### page tables | **valid bit**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_valid.png" height="420">
+
+</div>
+
+<div>
+
+access an **invalid** page:
+
+1. hardware &rarr; **<span style="background-color: darkred; color: white;">&nbsp;page fault&nbsp;</span>** exception
+
+</div>
+</div>
+
+---
+
+### page tables | **valid bit**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_valid.png" height="420">
+
+</div>
+
+<div>
+
+access an **invalid** page:
+
+1. hardware &rarr; **<span style="background-color: darkred; color: white;">&nbsp;page fault&nbsp;</span>** exception
+2. kernel handler runs
+
+</div>
+</div>
+
+---
+
+### page tables | **valid bit**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_valid.png" height="420">
+
+</div>
+
+<div>
+
+access an **invalid** page:
+
+1. hardware &rarr; **<span style="background-color: darkred; color: white;">&nbsp;page fault&nbsp;</span>** exception
+2. kernel handler runs
+3. <sc>Linux</sc> &rarr; <scb>SIGSEGV</scb> [**segmentation fault**]
+
+</div>
+</div>
+
+---
+
+### page tables | **valid bit**
+
+valid bit &rarr; **unmapped regions** fault on **any** access!
+
+---
+
+but wait...there's **more**!
+
+---
+
+### page tables | **permission bits**
+
+| bit | allows |
+|---|---|
+| **readable** | loads |
+
+---
+
+### page tables | **permission bits**
+
+| bit | allows |
+|---|---|
+| **readable** | loads |
+| **writable** | stores |
+
+---
+
+### page tables | **permission bits**
+
+| bit | allows |
+|---|---|
+| **readable** | loads |
+| **writable** | stores |
+| **executable** | instruction fetch |
+||
+
+---
+
+### page tables | **permission bits**
+
+<img src="./img/page_tables/pt_perms.png" height="620">
+
+---
+
+### page tables | **permission bits**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_perms.png" height="380">
+
+</div>
+
+<div>
+
+| pages | perms | probably holds |
+|---|---|---|
+| <scb>0</scb>, <scb>1</scb> | <scb>r-x</scb> | **code** |
+
+</div>
+</div>
+
+---
+
+### page tables | **permission bits**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_perms.png" height="380">
+
+</div>
+
+<div>
+
+| pages | perms | probably holds |
+|---|---|---|
+| <scb>0</scb>, <scb>1</scb> | <scb>r-x</scb> | **code** |
+| <scb>2</scb> | <scb>r--</scb> | **constants** |
+
+</div>
+</div>
+
+---
+
+### page tables | **permission bits**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_perms.png" height="380">
+
+</div>
+
+<div>
+
+| pages | perms | probably holds |
+|---|---|---|
+| <scb>0</scb>, <scb>1</scb> | <scb>r-x</scb> | **code** |
+| <scb>2</scb> | <scb>r--</scb> | **constants** |
+| <scb>3</scb> | <scb>rw-</scb> | **global** variables |
+
+</div>
+</div>
+
+---
+
+### page tables | **permission bits**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/pt_perms.png" height="380">
+
+</div>
+
+<div>
+
+| pages | perms | probably holds |
+|---|---|---|
+| <scb>0</scb>, <scb>1</scb> | <scb>r-x</scb> | **code** |
+| <scb>2</scb> | <scb>r--</scb> | **constants** |
+| <scb>3</scb> | <scb>rw-</scb> | **global** variables |
+| <scb>4</scb>... | invalid | **unmapped region** <br> [heap grows here] |
+||
+
+</div>
+</div>
+
+---
+
+### <sc>x86</sc> | **page table entry**
+
+32-bit x86 [what xv6 uses]
+
+<img src="./img/page_tables/x86_pte.png" height="560">
+
+---
+
+### <sc>x86</sc> | **page table entry**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/x86_pte.png" height="330">
+
+</div>
+
+<div>
+
+32-bit x86:
+
+- **no** separate read bit
+    - present &rarr; readable
+- **no** execute bit!
+
+</div>
+</div>
+
+---
+
+### <sc>x86</sc> | **page table entry**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/x86_pte.png" height="330">
+
+</div>
+
+<div>
+
+32-bit x86:
+
+- **no** separate read bit
+    - present &rarr; readable
+- **no** execute bit!
+    - <sc>NX</sc> bit [bit <scb>63</scb>] &rarr; only in PAE/x86-64 entries
+
+</div>
+</div>
+
+---
+
+let's **test** it...
+
+---
+
+### example | invalid vs read-only [<scb>protect_demo.c</scb>]
+
+```C [1|11-16|26|28-29|31-34|36-38]
+/* protect_demo.c: invalid page vs. permission violation -> both SIGSEGV, different si_code */
+#include <signal.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+static sigjmp_buf env;
+
+static void handler(int sig, siginfo_t *si, void *ctx) {
+    printf("  SIGSEGV at %p: %s\n", si->si_addr,
+           si->si_code == SEGV_MAPERR ? "SEGV_MAPERR (no valid mapping)"
+                                      : "SEGV_ACCERR (mapped, but not allowed)");
+    siglongjmp(env, 1);
+}
+
+int main(void) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = handler;
+    sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, NULL);
+
+    long pg = sysconf(_SC_PAGESIZE);
+    char *p = mmap(NULL, pg, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+
+    p[0] = 'a';
+    printf("1. write to read/write page: ok\n");
+
+    mprotect(p, pg, PROT_READ);                     /* clear the "writable" bit */
+    printf("2. read from read-only page: '%c'\n", p[0]);
+    printf("3. write to read-only page:\n");
+    if (!sigsetjmp(env, 1)) p[0] = 'b';
+
+    munmap(p, pg);                                  /* page now invalid */
+    printf("4. read from unmapped page:\n");
+    if (!sigsetjmp(env, 1)) printf("%c\n", p[0]);
+    return 0;
+}
+```
+
+---
+
+### example | invalid vs read-only [<scb>protect_demo.c</scb>]
+
+```C
+/* protect_demo.c: invalid page vs. permission violation -> both SIGSEGV, different si_code */
+#include <signal.h>
+#include <setjmp.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+static sigjmp_buf env;
+
+static void handler(int sig, siginfo_t *si, void *ctx) {
+    printf("  SIGSEGV at %p: %s\n", si->si_addr,
+           si->si_code == SEGV_MAPERR ? "SEGV_MAPERR (no valid mapping)"
+                                      : "SEGV_ACCERR (mapped, but not allowed)");
+    siglongjmp(env, 1);
+}
+
+int main(void) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_sigaction = handler;
+    sa.sa_flags = SA_SIGINFO;
+    sigaction(SIGSEGV, &sa, NULL);
+
+    long pg = sysconf(_SC_PAGESIZE);
+    char *p = mmap(NULL, pg, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+
+    p[0] = 'a';
+    printf("1. write to read/write page: ok\n");
+
+    mprotect(p, pg, PROT_READ);                     /* clear the "writable" bit */
+    printf("2. read from read-only page: '%c'\n", p[0]);
+    printf("3. write to read-only page:\n");
+    if (!sigsetjmp(env, 1)) p[0] = 'b';
+
+    munmap(p, pg);                                  /* page now invalid */
+    printf("4. read from unmapped page:\n");
+    if (!sigsetjmp(env, 1)) printf("%c\n", p[0]);
+    return 0;
+}
+```
+
+---
+
+### example | invalid vs read-only
+
+what do you **expect**?
+
+---
+
+### example | invalid vs read-only | **results**
+
+```
+$ ./protect_demo
+1. write to read/write page: ok
+2. read from read-only page: 'a'
+3. write to read-only page:
+  SIGSEGV at 0xffffb4c51000: SEGV_ACCERR (mapped, but not allowed)
+4. read from unmapped page:
+  SIGSEGV at 0xffffb4c51000: SEGV_MAPERR (no valid mapping)
+```
+
+---
+
+### example | invalid vs read-only | **results**
+
+```
+$ ./protect_demo
+1. write to read/write page: ok
+2. read from read-only page: 'a'
+3. write to read-only page:
+  SIGSEGV at 0xffffb4c51000: SEGV_ACCERR (mapped, but not allowed)
+4. read from unmapped page:
+  SIGSEGV at 0xffffb4c51000: SEGV_MAPERR (no valid mapping)
+```
+
+| page | fault | which bit? |
+|---|---|---|
+| cleared **write** bit | <scb>SEGV_ACCERR</scb> | **permission** bits |
+
+---
+
+### example | invalid vs read-only | **results**
+
+```
+$ ./protect_demo
+1. write to read/write page: ok
+2. read from read-only page: 'a'
+3. write to read-only page:
+  SIGSEGV at 0xffffb4c51000: SEGV_ACCERR (mapped, but not allowed)
+4. read from unmapped page:
+  SIGSEGV at 0xffffb4c51000: SEGV_MAPERR (no valid mapping)
+```
+
+| page | fault | which bit? |
+|---|---|---|
+| cleared **write** bit | <scb>SEGV_ACCERR</scb> | **permission** bits |
+| no mapping | <scb>SEGV_MAPERR</scb> | **valid** bit |
+||
+
+---
+
+so...how does <scb>sbrk()</scb> grow the heap?
+
+---
+
+so...how does <scb>sbrk()</scb> grow the heap?
+
+**add** valid entries to page table!
+
+---
+
+### <scb>xv6</scb> | <scb>allocuvm()</scb> [<scb>vm.c</scb>]
+
+```C [2|8|9|11|12]
+int
+allocuvm(pde_t *pgdir, uint oldsz, uint newsz)
+{
+  char *mem;
+  uint a;
+  ...
+  a = PGROUNDUP(oldsz);
+  for(; a < newsz; a += PGSIZE){
+    mem = kalloc();
+    ...
+    memset(mem, 0, PGSIZE);
+    if(mappages(pgdir, (char*)a, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0){
+      ...
+    }
+  }
+  return newsz;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>allocuvm()</scb> [<scb>vm.c</scb>]
+
+```C
+int
+allocuvm(pde_t *pgdir, uint oldsz, uint newsz)
+{
+  char *mem;
+  uint a;
+  ...
+  a = PGROUNDUP(oldsz);
+  for(; a < newsz; a += PGSIZE){
+    mem = kalloc();
+    ...
+    memset(mem, 0, PGSIZE);
+    if(mappages(pgdir, (char*)a, PGSIZE, V2P(mem), PTE_W|PTE_U) < 0){
+      ...
+    }
+  }
+  return newsz;
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>sbrk()</scb>
+
+<scb>sbrk(n)</scb> &rarr; <scb>growproc(n)</scb> &rarr; <scb>allocuvm()</scb>:
+
+---
+
+### <scb>xv6</scb> | <scb>sbrk()</scb>
+
+<scb>sbrk(n)</scb> &rarr; <scb>growproc(n)</scb> &rarr; <scb>allocuvm()</scb>:
+
+| step | call | what |
+|---|---|---|
+| **frame** | <scb>kalloc()</scb> | one free physical page |
+
+---
+
+### <scb>xv6</scb> | <scb>sbrk()</scb>
+
+<scb>sbrk(n)</scb> &rarr; <scb>growproc(n)</scb> &rarr; <scb>allocuvm()</scb>:
+
+| step | call | what |
+|---|---|---|
+| **frame** | <scb>kalloc()</scb> | one free physical page |
+| **zero** it | <scb>memset()</scb> | no old data leaks! |
+
+---
+
+### <scb>xv6</scb> | <scb>sbrk()</scb>
+
+<scb>sbrk(n)</scb> &rarr; <scb>growproc(n)</scb> &rarr; <scb>allocuvm()</scb>:
+
+| step | call | what |
+|---|---|---|
+| **frame** | <scb>kalloc()</scb> | one free physical page |
+| **zero** it | <scb>memset()</scb> | no old data leaks! |
+| **map** it | <scb>mappages()</scb> | <scb>PTE_W</scb>&#124;<scb>PTE_U</scb> &rarr; user, writable |
+||
+
+---
+
+growing heap &rarr; just **editing** page table!
+
+---
+
+remember **copy-on-write**? [<scb>fork()</scb>]
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+4. kernel **copies** that one page
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+4. kernel **copies** that one page
+5. map copy **read/write**
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+4. kernel **copies** that one page
+5. map copy **read/write**
+6. **retry** the store
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+4. kernel **copies** that one page
+5. map copy **read/write**
+6. **retry** the store
+
+<br>
+
+_xv6_ does **not** do this
+
+---
+
+### page tables | **copy-on-write**
+
+1. <scb>fork()</scb> &rarr; parent, child **share** all frames
+2. mark every page **read-only** in **both** page tables
+3. someone **writes** &rarr; page fault
+4. kernel **copies** that one page
+5. map copy **read/write**
+6. **retry** the store
+
+<br>
+
+_xv6_ does **not** do this
+
+- <scb>copyuvm()</scb> copies **everything** at <scb>fork()</scb>
+
+---
+
+### example | copy-on-write [<scb>cow_faults.c</scb>]
+
+```C [1|9|38-40|42-43|44-46|47-48]
+/* cow_faults.c: copy-on-write after fork(), seen through page faults and /proc/self/smaps */
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#define NPAGES 4096                                    /* 16 MiB of 4 KiB pages */
+
+static long minflt(void) {
+    struct rusage ru;
+    getrusage(RUSAGE_SELF, &ru);
+    return ru.ru_minflt;
+}
+
+/* print how much of the mapping at buf is shared with the parent vs. private */
+static void sharing(const char *when, char *buf) {
+    char line[256];
+    unsigned long lo, hi;
+    long shared = 0, priv = 0;
+    int in = 0;
+    FILE *f = fopen("/proc/self/smaps", "r");
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "%lx-%lx ", &lo, &hi) == 2)   /* header line of a mapping */
+            in = (lo == (unsigned long)buf);
+        if (in) {
+            sscanf(line, "Shared_Dirty: %ld", &shared);
+            sscanf(line, "Private_Dirty: %ld", &priv);
+        }
+    }
+    fclose(f);
+    printf("child %-13s shared with parent: %5ld KiB, private: %5ld KiB\n", when, shared, priv);
+}
+
+int main(void) {
+    long pg = sysconf(_SC_PAGESIZE);
+    char *buf = mmap(NULL, NPAGES * pg, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    madvise(buf, NPAGES * pg, MADV_NOHUGEPAGE);        /* plain 4 KiB pages only */
+    for (int i = 0; i < NPAGES; i++) buf[i * pg] = 1;  /* parent touches every page */
+
+    if (fork() == 0) {
+        sharing("after fork:", buf);
+        long f0 = minflt();
+        for (int i = 0; i < NPAGES; i++) buf[i * pg] = 2;  /* write every page */
+        long f1 = minflt();
+        sharing("after writes:", buf);
+        printf("child: wrote %d pages -> %ld page faults\n", NPAGES, f1 - f0);
+        exit(0);
+    }
+    wait(NULL);
+    return 0;
+}
+```
+
+---
+
+### example | copy-on-write [<scb>cow_faults.c</scb>]
+
+```C
+/* cow_faults.c: copy-on-write after fork(), seen through page faults and /proc/self/smaps */
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#define NPAGES 4096                                    /* 16 MiB of 4 KiB pages */
+
+static long minflt(void) {
+    struct rusage ru;
+    getrusage(RUSAGE_SELF, &ru);
+    return ru.ru_minflt;
+}
+
+/* print how much of the mapping at buf is shared with the parent vs. private */
+static void sharing(const char *when, char *buf) {
+    char line[256];
+    unsigned long lo, hi;
+    long shared = 0, priv = 0;
+    int in = 0;
+    FILE *f = fopen("/proc/self/smaps", "r");
+    while (fgets(line, sizeof line, f)) {
+        if (sscanf(line, "%lx-%lx ", &lo, &hi) == 2)   /* header line of a mapping */
+            in = (lo == (unsigned long)buf);
+        if (in) {
+            sscanf(line, "Shared_Dirty: %ld", &shared);
+            sscanf(line, "Private_Dirty: %ld", &priv);
+        }
+    }
+    fclose(f);
+    printf("child %-13s shared with parent: %5ld KiB, private: %5ld KiB\n", when, shared, priv);
+}
+
+int main(void) {
+    long pg = sysconf(_SC_PAGESIZE);
+    char *buf = mmap(NULL, NPAGES * pg, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    madvise(buf, NPAGES * pg, MADV_NOHUGEPAGE);        /* plain 4 KiB pages only */
+    for (int i = 0; i < NPAGES; i++) buf[i * pg] = 1;  /* parent touches every page */
+
+    if (fork() == 0) {
+        sharing("after fork:", buf);
+        long f0 = minflt();
+        for (int i = 0; i < NPAGES; i++) buf[i * pg] = 2;  /* write every page */
+        long f1 = minflt();
+        sharing("after writes:", buf);
+        printf("child: wrote %d pages -> %ld page faults\n", NPAGES, f1 - f0);
+        exit(0);
+    }
+    wait(NULL);
+    return 0;
+}
+```
+
+---
+
+### example | copy-on-write
+
+child writes <scb>4096</scb> pages after <scb>fork()</scb>
+
+how many page faults?
+
+---
+
+### example | copy-on-write | **results**
+
+```
+$ ./cow_faults
+child after fork:   shared with parent: 16384 KiB, private:     0 KiB
+child after writes: shared with parent:     0 KiB, private: 16384 KiB
+child: wrote 4096 pages -> 4096 page faults
+```
+
+---
+
+### example | copy-on-write | **results**
+
+```
+$ ./cow_faults
+child after fork:   shared with parent: 16384 KiB, private:     0 KiB
+child after writes: shared with parent:     0 KiB, private: 16384 KiB
+child: wrote 4096 pages -> 4096 page faults
+```
+
+- after <scb>fork()</scb> &rarr; **all** <scb>16 MiB</scb> shared
+
+---
+
+### example | copy-on-write | **results**
+
+```
+$ ./cow_faults
+child after fork:   shared with parent: 16384 KiB, private:     0 KiB
+child after writes: shared with parent:     0 KiB, private: 16384 KiB
+child: wrote 4096 pages -> 4096 page faults
+```
+
+- after <scb>fork()</scb> &rarr; **all** <scb>16 MiB</scb> shared
+- **one** fault per page written
+    - copy made **then**
+
+---
+
+and **shared memory**?
+
+---
+
+### page tables | **shared memory**
+
+two page tables &rarr; **same** frame
+
+<img src="./img/page_tables/shared_mem.png" height="620">
+
+---
+
+### page tables | **shared memory**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/shared_mem.png" height="380">
+
+</div>
+
+<div>
+
+- **different** virtual addresses
+
+</div>
+</div>
+
+---
+
+### page tables | **shared memory**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/shared_mem.png" height="380">
+
+</div>
+
+<div>
+
+- **different** virtual addresses
+- **same** physical frame
+
+</div>
+</div>
+
+---
+
+### page tables | **shared memory**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/shared_mem.png" height="380">
+
+</div>
+
+<div>
+
+- **different** virtual addresses
+- **same** physical frame
+
+<br>
+
+store by A &rarr; **visible** to B!
+
+</div>
+</div>
+
+---
+
+where do page tables **live**?
+
+---
+
+### page tables | **implementation**
+
+- kept in **main memory** &rarr; normal kernel data structure
+
+---
+
+### page tables | **implementation**
+
+- kept in **main memory** &rarr; normal kernel data structure
+- allocated from **buddy allocator**
+    - page-aligned, page-sized
+
+---
+
+### page tables | **implementation**
+
+- kept in **main memory** &rarr; normal kernel data structure
+- allocated from **buddy allocator**
+    - page-aligned, page-sized
+- **<span style="background-color: darkred; color: white;">&nbsp;page table base register&nbsp;</span>** [<sc>PTBR</sc>] &rarr; current page table
+
+---
+
+### page tables | **implementation**
+
+- kept in **main memory** &rarr; normal kernel data structure
+- allocated from **buddy allocator**
+    - page-aligned, page-sized
+- **<span style="background-color: darkred; color: white;">&nbsp;page table base register&nbsp;</span>** [<sc>PTBR</sc>] &rarr; current page table
+    - x86 &rarr; <scb>cr3</scb> register
+
+---
+
+which **variable** in xv6 goes into <scb>cr3</scb>?
+
+- x86 &rarr; <scb>cr3</scb> register
+
+
+---
+
+which **variable** in xv6 goes into <scb>cr3</scb>?
+
+- x86 &rarr; <scb>cr3</scb> register
+- <scb>p->pgdir</scb> [in <scb>struct proc</scb>]
+
+---
+
+### page tables | **PTBR**
+
+writing PTBR &rarr; **privileged** instruction
+
+---
+
+### page tables | **PTBR**
+
+writing PTBR &rarr; **privileged** instruction
+
+<br>
+<br>
+
+## why?
+
+---
+
+### page tables | **PTBR**
+
+writing PTBR &rarr; **privileged** instruction
+
+user switches page table &rarr; access **anyone's** memory!
+
+---
+
+### page tables | **PTBR**
+
+does PTBR hold a **virtual** or **physical** address?
+
+---
+
+### page tables | **PTBR**
+
+does PTBR hold a **virtual** or **physical** address?
+
+<br>
+<br>
+
+## **physical!**
+
+---
+
+### page tables | **PTBR**
+
+does PTBR hold a **virtual** or **physical** address?
+
+- **virtual** &rarr; need page table to find page table...
+- ...circular!
+
+---
+
+### <scb>xv6</scb> | <scb>switchuvm()</scb> [<scb>vm.c</scb>]
+
+```C [2|5]
+void
+switchuvm(struct proc *p)
+{
+  ...
+  lcr3(V2P(p->pgdir));  // switch to process's address space
+  popcli();
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>switchuvm()</scb> [<scb>vm.c</scb>]
+
+```C
+void
+switchuvm(struct proc *p)
+{
+  ...
+  lcr3(V2P(p->pgdir));  // switch to process's address space
+  popcli();
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>switchuvm()</scb>
+
+- <scb>p->pgdir</scb> &rarr; kernel **virtual** address
+    - above <scb>KERNBASE</scb> = <scb>0x80000000</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>switchuvm()</scb>
+
+- <scb>p->pgdir</scb> &rarr; kernel **virtual** address
+    - above <scb>KERNBASE</scb> = <scb>0x80000000</scb>
+- <scb>V2P()</scb> &rarr; **physical** address
+    - subtract <scb>KERNBASE</scb>
+
+---
+
+### <scb>xv6</scb> | <scb>switchuvm()</scb>
+
+- <scb>p->pgdir</scb> &rarr; kernel **virtual** address
+    - above <scb>KERNBASE</scb> = <scb>0x80000000</scb>
+- <scb>V2P()</scb> &rarr; **physical** address
+    - subtract <scb>KERNBASE</scb>
+- <scb>cr3</scb> gets the **physical** address
+
+---
+
+how many memory accesses per **load**/**store** now?
+
+---
+
+how many memory accesses per **load**/**store** now?
+
+## **two!**
+
+---
+
+how many memory accesses per **load**/**store** now?
+
+1. read page table entry
+2. the actual load/store
+
+---
+
+every memory access &rarr; **<span style="background-color: darkred; color: white;">&nbsp; twice &nbsp;</span>** as slow!
+
+---
+
+so we ask our hardware friends for help...
+
+---
+
+## translation lookaside buffer | **TLB**
+
+---
+
+### TLB
+
+|||
+|----|----|
+| **what** | cache of page &rarr; frame mappings [+ bits] |
+
+---
+
+### TLB
+
+|||
+|----|----|
+| **what** | cache of page &rarr; frame mappings [+ bits] |
+| **where** | inside MMU |
+
+---
+
+### TLB
+
+|||
+|----|----|
+| **what** | cache of page &rarr; frame mappings [+ bits] |
+| **where** | inside MMU |
+| **built from** | associative memory [<sc>CAM</sc>] <br> fast, power-hungry, **expensive** |
+
+---
+
+### TLB
+
+|||
+|----|----|
+| **what** | cache of page &rarr; frame mappings [+ bits] |
+| **where** | inside MMU |
+| **built from** | associative memory [<sc>CAM</sc>] <br> fast, power-hungry, **expensive** |
+| **when** | every load/store &rarr; **every** cycle |
+||
+
+---
+
+### TLB | **lookup**
+
+page <scb>7</scb> &rarr; ?
+
+<img src="./img/page_tables/tlb_1.png" height="520">
+
+---
+
+### TLB | **lookup**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/tlb_1.png" height="300">
+
+</div>
+
+<div>
+
+- compares **all** entries at **once**
+    - hardware is **parallel**!
+
+</div>
+</div>
+
+---
+
+### TLB | **lookup**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/tlb_1.png" height="300">
+
+</div>
+
+<div>
+
+- compares **all** entries at **once**
+    - hardware is **parallel**!
+- found within a cycle
+
+</div>
+</div>
+
+---
+
+### TLB | **lookup**
+
+what does hardware do on a TLB **miss**?
+
+---
+
+### TLB | **lookup**
+
+page <scb>6</scb> &rarr; ?
+
+<img src="./img/page_tables/tlb_2.png" height="520">
+
+---
+
+### TLB | **paging**
+
+hit &rarr; **no** page table access
+
+<img src="./img/page_tables/tlb_paging_1.png" height="620">
+
+---
+
+### TLB | **paging**
+
+miss &rarr; walk page table [+1 memory access]
+
+<img src="./img/page_tables/tlb_paging_2.png" height="620">
+
+---
+
+### TLB | **paging**
+
+then **insert** mapping into TLB [evict another]
+
+<img src="./img/page_tables/tlb_paging_3.png" height="620">
+
+---
+
+how much do TLBs **help**?
+
+---
+
+### TLB | **hit rate**
+
+- **hit rate** &rarr; fraction of lookups found in TLB
+
+---
+
+### TLB | **hit rate**
+
+- **hit rate** &rarr; fraction of lookups found in TLB
+- typical &rarr; <scb>99%</scb> or **more**
+
+---
+
+### TLB | **hit rate**
+
+- **hit rate** &rarr; fraction of lookups found in TLB
+- typical &rarr; <scb>99%</scb> or **more**
+
+<br>
+
+almost every access &rarr; back to **one** memory access!
+
+---
+
+can we **see** TLB misses?
+
+---
+
+### example | TLB misses [<scb>tlb_stride.c</scb>]
+
+```C [1-2|18|22|30-33|37-39|47-48]
+/* tlb_stride.c: one load per 4 KiB page, random order, for a growing number of pages.
+   same memory, same accesses: mapped with 4 KiB pages vs. 2 MiB huge pages */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <time.h>
+
+#define PG   4096L
+#define HUGE (2L << 20)
+
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec * 1e9 + t.tv_nsec;
+}
+
+static double run(long n, int huge) {
+    long len = (n * PG + HUGE - 1) / HUGE * HUGE;
+    char *raw = mmap(NULL, len + HUGE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    char *buf = (char *)(((uintptr_t)raw + HUGE - 1) & ~(HUGE - 1));   /* 2 MiB aligned */
+    madvise(buf, len, huge ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
+
+    long *order = malloc(n * sizeof(long));
+    for (long i = 0; i < n; i++) order[i] = i;
+    for (long i = n - 1; i > 0; i--) {                /* random page order: defeat prefetching */
+        long j = rand() % (i + 1), t = order[i];
+        order[i] = order[j]; order[j] = t;
+    }
+    /* one pointer per page, at a different cache line in each page; each points to the next page */
+#define SLOT(k) (buf + order[k] * PG + (order[k] % 64) * 64)
+    for (long i = 0; i < n; i++)
+        *(char **)SLOT(i) = SLOT((i + 1) % n);
+
+    long steps = 20000000;
+    char *p = SLOT(0);
+    double t0 = now();
+    for (long s = 0; s < steps; s++) p = *(char **)p;
+    double t1 = now();
+    free(order);
+    munmap(raw, len + HUGE);
+    return p ? (t1 - t0) / steps : 0;
+}
+
+int main(void) {
+    printf("  pages    memory   4 KiB pages   2 MiB pages\n");
+    for (long n = 16; n <= 65536; n *= 4)
+        printf("%7ld %7ld KiB %8.1f ns %10.1f ns\n", n, n * PG >> 10, run(n, 0), run(n, 1));
+    return 0;
+}
+```
+
+---
+
+### example | TLB misses [<scb>tlb_stride.c</scb>]
+
+```C
+/* tlb_stride.c: one load per 4 KiB page, random order, for a growing number of pages.
+   same memory, same accesses: mapped with 4 KiB pages vs. 2 MiB huge pages */
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <sys/mman.h>
+#include <time.h>
+
+#define PG   4096L
+#define HUGE (2L << 20)
+
+static double now(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec * 1e9 + t.tv_nsec;
+}
+
+static double run(long n, int huge) {
+    long len = (n * PG + HUGE - 1) / HUGE * HUGE;
+    char *raw = mmap(NULL, len + HUGE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    char *buf = (char *)(((uintptr_t)raw + HUGE - 1) & ~(HUGE - 1));   /* 2 MiB aligned */
+    madvise(buf, len, huge ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
+
+    long *order = malloc(n * sizeof(long));
+    for (long i = 0; i < n; i++) order[i] = i;
+    for (long i = n - 1; i > 0; i--) {                /* random page order: defeat prefetching */
+        long j = rand() % (i + 1), t = order[i];
+        order[i] = order[j]; order[j] = t;
+    }
+    /* one pointer per page, at a different cache line in each page; each points to the next page */
+#define SLOT(k) (buf + order[k] * PG + (order[k] % 64) * 64)
+    for (long i = 0; i < n; i++)
+        *(char **)SLOT(i) = SLOT((i + 1) % n);
+
+    long steps = 20000000;
+    char *p = SLOT(0);
+    double t0 = now();
+    for (long s = 0; s < steps; s++) p = *(char **)p;
+    double t1 = now();
+    free(order);
+    munmap(raw, len + HUGE);
+    return p ? (t1 - t0) / steps : 0;
+}
+
+int main(void) {
+    printf("  pages    memory   4 KiB pages   2 MiB pages\n");
+    for (long n = 16; n <= 65536; n *= 4)
+        printf("%7ld %7ld KiB %8.1f ns %10.1f ns\n", n, n * PG >> 10, run(n, 0), run(n, 1));
+    return 0;
+}
+```
+
+---
+
+### example | TLB misses
+
+- **one** load per page, random order
+
+---
+
+### example | TLB misses
+
+- **one** load per page, random order
+- **same** pages, **same** loads
+
+---
+
+### example | TLB misses
+
+- **one** load per page, random order
+- **same** pages, **same** loads
+- only difference &rarr; page **size**
+    - <scb>4 KiB</scb> vs <scb>2 MiB</scb> [huge] pages
+
+---
+
+### example | TLB misses
+
+which column slows down **first**?
+
+---
+
+### example | TLB misses | **results**
+
+```
+$ ./tlb_stride
+  pages    memory   4 KiB pages   2 MiB pages
+     16      64 KiB      0.9 ns        0.8 ns
+     64     256 KiB      0.8 ns        0.9 ns
+    256    1024 KiB      2.7 ns        0.9 ns
+   1024    4096 KiB      9.2 ns        8.6 ns
+   4096   16384 KiB     39.6 ns       10.5 ns
+  16384   65536 KiB     46.9 ns       18.2 ns
+  65536  262144 KiB    100.0 ns       67.8 ns
+```
+
+[<sc>arm64</sc>, <sc>Linux</sc>; times include **cache** misses too]
+
+---
+
+### example | TLB misses | **results**
+
+```
+$ ./tlb_stride
+  pages    memory   4 KiB pages   2 MiB pages
+     16      64 KiB      0.9 ns        0.8 ns
+     64     256 KiB      0.8 ns        0.9 ns
+    256    1024 KiB      2.7 ns        0.9 ns
+   1024    4096 KiB      9.2 ns        8.6 ns
+   4096   16384 KiB     39.6 ns       10.5 ns
+  16384   65536 KiB     46.9 ns       18.2 ns
+  65536  262144 KiB    100.0 ns       67.8 ns
+```
+
+- few pages &rarr; **all** fit in TLB
+    - **same** speed
+
+---
+
+### example | TLB misses | **results**
+
+```
+$ ./tlb_stride
+  pages    memory   4 KiB pages   2 MiB pages
+     16      64 KiB      0.9 ns        0.8 ns
+     64     256 KiB      0.8 ns        0.9 ns
+    256    1024 KiB      2.7 ns        0.9 ns
+   1024    4096 KiB      9.2 ns        8.6 ns
+   4096   16384 KiB     39.6 ns       10.5 ns
+  16384   65536 KiB     46.9 ns       18.2 ns
+  65536  262144 KiB    100.0 ns       67.8 ns
+```
+
+- few pages &rarr; **all** fit in TLB
+    - **same** speed
+- <scb>4096</scb> pages &rarr; <scb>4 KiB</scb> pages <scb>4x</scb> **slower**
+    - huge pages &rarr; one TLB entry covers <scb>512</scb> pages!
+
+---
+
+do TLBs cause issues when **switching** between processes?
+
+---
+
+do TLBs cause issues when **switching** between processes?
+
+<br>
+<br>
+
+## **yes!**
+
+---
+
+### TLB | **context switch**
+
+- TLB entries &rarr; valid for **previous** process only
+
+---
+
+### TLB | **context switch**
+
+- TLB entries &rarr; valid for **previous** process only
+- switch address space &rarr; **flush** TLB
+    - x86 &rarr; writing <scb>cr3</scb> flushes [non-global] entries
+
+---
+
+### TLB | **context switch**
+
+- TLB entries &rarr; valid for **previous** process only
+- switch address space &rarr; **flush** TLB
+    - x86 &rarr; writing <scb>cr3</scb> flushes [non-global] entries
+- real cost &rarr; **refilling** TLB afterwards
+    - depends on how much each process **uses**
+
+---
+
+now we know why process switches are **expensive**...
+
+---
+
+### costs | **rough** orders of magnitude
+
+| operation | cycles |
+|---|---|
+| function call | <scb>2</scb>-<scb>10</scb> |
+
+---
+
+### costs | **rough** orders of magnitude
+
+| operation | cycles |
+|---|---|
+| function call | <scb>2</scb>-<scb>10</scb> |
+| thread dispatch [M:1] | ~<scb>30</scb> |
+
+---
+
+### costs | **rough** orders of magnitude
+
+| operation | cycles |
+|---|---|
+| function call | <scb>2</scb>-<scb>10</scb> |
+| thread dispatch [M:1] | ~<scb>30</scb> |
+| system call | ~<scb>100</scb>s |
+
+---
+
+### costs | **rough** orders of magnitude
+
+| operation | cycles |
+|---|---|
+| function call | <scb>2</scb>-<scb>10</scb> |
+| thread dispatch [M:1] | ~<scb>30</scb> |
+| system call | ~<scb>100</scb>s |
+| thread dispatch [1:1] | <scb>300</scb>+ |
+
+---
+
+### costs | **rough** orders of magnitude
+
+| operation | cycles |
+|---|---|
+| function call | <scb>2</scb>-<scb>10</scb> |
+| thread dispatch [M:1] | ~<scb>30</scb> |
+| system call | ~<scb>100</scb>s |
+| thread dispatch [1:1] | <scb>300</scb>+ |
+| **process** switch | <scb>2000</scb>+ &rarr; TLB refill! |
+||
+
+---
+
+### TLB | **address-space IDs**
+
+fix &rarr; **tag** each TLB entry with an address-space ID [<sc>ASID</sc>]
+
+---
+
+### TLB | **address-space IDs**
+
+fix &rarr; **tag** each TLB entry with an address-space ID [<sc>ASID</sc>]
+
+- lookup matches page **and** ASID
+
+---
+
+### TLB | **address-space IDs**
+
+fix &rarr; **tag** each TLB entry with an address-space ID [<sc>ASID</sc>]
+
+- lookup matches page **and** ASID
+- switch processes &rarr; **no** flush needed
+
+---
+
+### TLB | **address-space IDs**
+
+fix &rarr; **tag** each TLB entry with an address-space ID [<sc>ASID</sc>]
+
+- lookup matches page **and** ASID
+- switch processes &rarr; **no** flush needed
+- x86 was **late** &rarr; <sc>PCID</sc>
+    - <scb>2010</scb>; used by <sc>Linux</sc> since <scb>4.14</scb>
+
+---
+
+who walks the page table on a **miss**?
+
+---
+
+| walker | on TLB miss | notes | examples |
+|---|---|---|---|
+| **hardware** | MMU walks a **fixed** format | **page fault** if no mapping | x86, ARM, RISC-V |
+
+---
+
+| walker | on TLB miss | notes | examples |
+|---|---|---|---|
+| **hardware** | MMU walks a **fixed** format | **page fault** if no mapping | x86, ARM, RISC-V |
+| **software** | **translation exception** <br> kernel walks, <br> fills TLB | any format you like | MIPS, UltraSPARC |
+||
+
+---
+
+### software walk | **cons**
+
+- miss &rarr; **many** instructions, not one access
+
+---
+
+### software walk | **cons**
+
+- miss &rarr; **many** instructions, not one access
+- miss handler must **never** miss itself!
+    - else &rarr; usually **reboot**
+
+---
+
+### software walk | **cons**
+
+- miss &rarr; **many** instructions, not one access
+- miss handler must **never** miss itself!
+    - else &rarr; usually **reboot**
+
+<br>
+<br>
+
+today &rarr; almost all systems walk in **hardware**
+
+---
+
+## page table **structures**
+
+---
+
+how **big** is one page table [an array]?
+
+---
+
+### page table size | **array**
+
+- one entry per **virtual** page
+
+---
+
+### page table size | **array**
+
+- one entry per **virtual** page
+- assume &rarr; page size = <scb>4 KiB</scb>
+
+---
+
+### page table size | **array**
+
+- one entry per **virtual** page
+- assume &rarr; page size = <scb>4 KiB</scb>
+
+| architecture | calculation | page table size |
+|---|---|---|
+| <scb>32</scb>-bit | $\frac{2^{32}}{2^{12}} = 2^{20}$ entries $\times$ <scb>4</scb> bytes $= 2^{22}$ | <scb>4</scb> MiB |
+
+---
+
+### page table size | **array**
+
+- one entry per **virtual** page
+- assume &rarr; page size = <scb>4 KiB</scb>
+
+| architecture | calculation | page table size |
+|---|---|---|
+| <scb>32</scb>-bit | $\frac{2^{32}}{2^{12}} = 2^{20}$ entries $\times$ <scb>4</scb> bytes $= 2^{22}$ | <scb>4</scb> MiB |
+| x86-<scb>64</scb> <br> [<scb>48</scb>-bit] | $2^{36}$ entries $\times$ <scb>8</scb> bytes $= 2^{39}$ | <scb>512</scb> GiB |
+||
+
+---
+
+### page table size | **array**
+
+- one entry per **virtual** page
+- assume &rarr; page size = <scb>4 KiB</scb>
+
+| architecture | calculation | page table size |
+|---|---|---|
+| <scb>32</scb>-bit | $\frac{2^{32}}{2^{12}} = 2^{20}$ entries $\times$ <scb>4</scb> bytes $= 2^{22}$ | <scb>4</scb> MiB |
+| x86-<scb>64</scb> <br> [<scb>48</scb>-bit] | $2^{36}$ entries $\times$ <scb>8</scb> bytes $= 2^{39}$ | <scb>512</scb> GiB |
+||
+
+<br>
+<br>
+
+**<span style="background-color: darkred; color: white;">&nbsp; per process &nbsp;</span>**, **contiguous**!
+
+---
+
+### page tables | **three** structures
+
+---
+
+### page tables | **three** structures
+
+| structure | idea | notes |
+|---|---|---|
+| **hierarchical** | tree of small tables | **everywhere** <br> [x86, ARM, RISC-V] |
+
+---
+
+### page tables | **three** structures
+
+| structure | idea | notes |
+|---|---|---|
+| **hierarchical** | tree of small tables | **everywhere** <br> [x86, ARM, RISC-V] |
+| **hashed** | hash table of translations | PowerPC, IA-64 |
+
+---
+
+### page tables | **three** structures
+
+| structure | idea | notes |
+|---|---|---|
+| **hierarchical** | tree of small tables | **everywhere** <br> [x86, ARM, RISC-V] |
+| **hashed** | hash table of translations | PowerPC, IA-64 |
+| **inverted** | one entry per **frame** <br> [not per page] | **one** table for all processes |
+||
+
+---
+
+### page tables | **three** structures
+
+in practice:
+
+| structure | idea | notes |
+|---|---|---|
+| **hierarchical** | tree of small tables | **everywhere** [x86, ARM, RISC-V] |
+| **hashed** | hash table of translations | PowerPC, IA-64 |
+| **inverted** | one entry per **frame** <br> [not per page] | **one** table for all processes |
+||
+
+<br>
+
+we'll focus on **hierarchical**
+
+---
+
+## hierarchical **page tables**
+
+---
+
+### hierarchical page tables
+
+page tables &rarr; a **tree** [radix tree]
+
+---
+
+### hierarchical page tables
+
+page tables &rarr; a **tree** [radix tree]
+
+- split page number <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+
+---
+
+### hierarchical page tables
+
+page tables &rarr; a **tree** [radix tree]
+
+- split page number <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+- each level &rarr; **one page** of entries [<scb>1024</scb>]
+
+---
+
+first, how do we **split** the address?
+
+---
+
+### original **virtual** address
+
+- one <scb>32</scb>-bit **virtual** address
+
+<img src="./img/page_tables/split_1.png" height="200">
+
+---
+
+### original page tables | **address split**
+
+- one <scb>32</scb>-bit **virtual** address
+- "original" split &rarr; page number <scb>p</scb> + offset <scb>d</scb> [as before]
+
+<img src="./img/page_tables/split_2.png" height="340">
+
+---
+
+### **hierarchical** page tables | **address split**
+
+- one <scb>32</scb>-bit **virtual** address
+- "original" split &rarr; page number <scb>p</scb> + offset <scb>d</scb> [as before]
+- "new" split <scb>p</scb> &rarr; <scb>p0</scb> + <scb>p1</scb> [<scb>10</scb> + <scb>10</scb> bits]
+
+<img src="./img/page_tables/split_3.png" height="460">
+
+---
+
+### hierarchical page tables | **address split**
+
+<img src="./img/page_tables/split_3.png" height="300">
+
+| part | bits | computed as | used for |
+|---|:---:|---|---|
+| <scb>p0</scb> | <scb>31</scb>&ndash;<scb>22</scb> | <scb>va >> 22</scb> | index into page **directory** |
+
+---
+
+### hierarchical page tables | **address split**
+
+<img src="./img/page_tables/split_3.png" height="300">
+
+| part | bits | computed as | used for |
+|---|:---:|---|---|
+| <scb>p0</scb> | <scb>31</scb>&ndash;<scb>22</scb> | <scb>va >> 22</scb> | index into page **directory** |
+| <scb>p1</scb> | <scb>21</scb>&ndash;<scb>12</scb> | <scb>(va >> 12) & 0x3FF</scb> | index into page **table** |
+
+---
+
+### hierarchical page tables | **address split**
+
+<img src="./img/page_tables/split_3.png" height="300">
+
+| part | bits | computed as | used for |
+|---|:---:|---|---|
+| <scb>p0</scb> | <scb>31</scb>&ndash;<scb>22</scb> | <scb>va >> 22</scb> | index into page **directory** |
+| <scb>p1</scb> | <scb>21</scb>&ndash;<scb>12</scb> | <scb>(va >> 12) & 0x3FF</scb> | index into page **table** |
+| <scb>d</scb> | <scb>11</scb>&ndash;<scb>0</scb> | <scb>va & 0xFFF</scb> | byte **within** page |
+||
+
+---
+
+### hierarchical page tables | **address split**
+
+<img src="./img/page_tables/split_3.png" height="300">
+
+| part | bits | computed as | used for |
+|---|:---:|---|---|
+| <scb>p0</scb> | <scb>31</scb>&ndash;<scb>22</scb> | <scb>va >> 22</scb> | index into page **directory** |
+| <scb>p1</scb> | <scb>21</scb>&ndash;<scb>12</scb> | <scb>(va >> 12) & 0x3FF</scb> | index into page **table** |
+| <scb>d</scb> | <scb>11</scb>&ndash;<scb>0</scb> | <scb>va & 0xFFF</scb> | byte **within** page |
+||
+
+<br>
+
+<scb>p0</scb> and <scb>p1</scb> &rarr; just **two halves** of <scb>p</scb>!
+
+---
+
+### hierarchical page tables | **address split**
+
+example &rarr; <scb>va = 0x0804B7A4</scb>
+
+<img src="./img/page_tables/hier_ex_1.png" height="400">
+
+---
+
+### example | **x86-32**, two levels
+
+<img src="./img/page_tables/hier_1.png" height="680">
+
+---
+
+### example | **x86-32**, two levels
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_1.png" height="520">
+
+</div>
+
+<div>
+
+1. split va &rarr; <scb>p</scb>, <scb>d</scb>
+2. split <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+
+</div>
+</div>
+
+---
+
+### example | **x86-32**, two levels
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_2.png" height="520">
+
+</div>
+
+<div>
+
+1. split va &rarr; <scb>p</scb>, <scb>d</scb>
+2. split <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+3. <scb>cr3</scb> &rarr; **base** of directory
+4. base + <scb>p0</scb> &rarr; directory **entry**
+
+</div>
+</div>
+
+---
+
+### example | **x86-32**, two levels
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_3.png" height="520">
+
+</div>
+
+<div>
+
+1. split va &rarr; <scb>p</scb>, <scb>d</scb>
+2. split <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+3. <scb>cr3</scb> &rarr; **base** of directory
+4. base + <scb>p0</scb> &rarr; directory **entry**
+5. entry &rarr; **page table**
+6. <scb>p1</scb> &rarr; picks frame <scb>f</scb>
+
+</div>
+</div>
+
+---
+
+### example | **x86-32**, two levels
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_4.png" height="520">
+
+</div>
+
+<div>
+
+1. split va &rarr; <scb>p</scb>, <scb>d</scb>
+2. split <scb>p</scb> &rarr; <scb>p0</scb>, <scb>p1</scb>
+3. <scb>cr3</scb> &rarr; **base** of directory
+4. base + <scb>p0</scb> &rarr; directory **entry**
+5. entry &rarr; **page table**
+6. <scb>p1</scb> &rarr; picks frame <scb>f</scb>
+7. <scb>f</scb> + <scb>d</scb> &rarr; **physical** address
+
+</div>
+</div>
+
+---
+
+so...where are the **savings**?
+
+---
+
+### hierarchical page tables | **savings**
+
+invalid directory entry &rarr; **no** second-level table!
+
+<img src="./img/page_tables/hier_5.png" height="640">
+
+---
+
+### hierarchical page tables | **savings**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_5.png" height="400">
+
+</div>
+
+<div>
+
+- unmapped regions in virtual memory &rarr; **cost nothing**
+
+</div>
+</div>
+
+---
+
+### hierarchical page tables | **savings**
+
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div>
+
+<img src="./img/page_tables/hier_5.png" height="400">
+
+</div>
+
+<div>
+
+- unmapped regions in virtual memory &rarr; **cost nothing**
+- allocate tables &rarr; where mappings **exist**
+
+</div>
+</div>
+
+---
+
+let's look at a **32-bit** address with <scb>4 KiB</scb> pages...
+
+---
+
+### <sc>x86-32</sc> | **address split**
+
+| part | size | covers |
+|---|---|---|
+| offset <scb>d</scb> | <scb>12</scb> bits | <scb>$2^{12} = 4096$</scb> bytes |
+
+---
+
+### <sc>x86-32</sc> | **address split**
+
+| part | size | covers |
+|---|---|---|
+| offset <scb>d</scb> | <scb>12</scb> bits | <scb>$2^{12} = 4096$</scb> bytes |
+| page number <scb>p</scb> | <scb>20</scb> bits | <scb>$2^{20}$</scb> pages |
+
+---
+
+### <sc>x86-32</sc> | **address split**
+
+| part | size | covers |
+|---|---|---|
+| offset <scb>d</scb> | <scb>12</scb> bits | <scb>$2^{12} = 4096$</scb> bytes |
+| page number <scb>p</scb> | <scb>20</scb> bits | <scb>$2^{20}$</scb> pages |
+| <scb>p0</scb> [first 10 bits of <scb>p</scb>] <br> &rarr; directory | <scb>10</scb> bits | <scb>1024</scb> entries |
+
+---
+
+### <sc>x86-32</sc> | **address split**
+
+| part | size | covers |
+|---|---|---|
+| offset <scb>d</scb> | <scb>12</scb> bits | <scb>$2^{12} = 4096$</scb> bytes |
+| page number <scb>p</scb> | <scb>20</scb> bits | <scb>$2^{20}$</scb> pages |
+| <scb>p0</scb> [first 10 bits of <scb>p</scb>] <br> &rarr; directory | <scb>10</scb> bits | <scb>1024</scb> entries |
+| <scb>p1</scb> [last 10 bits of <scb>p</scb>] <br> &rarr; page table | <scb>10</scb> bits | <scb>1024</scb> entries |
+||
+
+---
+
+### <sc>x86-32</sc> | **address split**
+
+| part | size | covers |
+|---|---|---|
+| offset <scb>d</scb> | <scb>12</scb> bits | <scb>$2^{12} = 4096$</scb> bytes |
+| page number <scb>p</scb> | <scb>20</scb> bits | <scb>$2^{20}$</scb> pages |
+| <scb>p0</scb> [first 10 bits of <scb>p</scb>] <br> &rarr; directory | <scb>10</scb> bits | <scb>1024</scb> entries |
+| <scb>p1</scb> [last 10 bits of <scb>p</scb>] <br> &rarr; page table | <scb>10</scb> bits | <scb>1024</scb> entries |
+||
+
+### $$\lvert p0 \rvert + \lvert p1 \rvert = \lvert p \rvert = 20$$
+
+---
+
+### <scb>xv6</scb> | <scb>mmu.h</scb>
+
+```C [1-5|7|8|13-15|16]
+// +--------10------+-------10-------+---------12----------+
+// | Page Directory |   Page Table   | Offset within Page  |
+// |      Index     |      Index     |                     |
+// +----------------+----------------+---------------------+
+//  \--- PDX(va) --/ \--- PTX(va) --/
+
+#define PDX(va)         (((uint)(va) >> PDXSHIFT) & 0x3FF)
+#define PTX(va)         (((uint)(va) >> PTXSHIFT) & 0x3FF)
+
+#define PTXSHIFT        12      // offset of PTX in a linear address
+#define PDXSHIFT        22      // offset of PDX in a linear address
+
+#define PTE_P           0x001   // Present
+#define PTE_W           0x002   // Writeable
+#define PTE_U           0x004   // User
+#define PTE_ADDR(pte)   ((uint)(pte) & ~0xFFF)
+```
+
+---
+
+### <scb>xv6</scb> | <scb>mmu.h</scb>
+
+```C
+// +--------10------+-------10-------+---------12----------+
+// | Page Directory |   Page Table   | Offset within Page  |
+// |      Index     |      Index     |                     |
+// +----------------+----------------+---------------------+
+//  \--- PDX(va) --/ \--- PTX(va) --/
+
+#define PDX(va)         (((uint)(va) >> PDXSHIFT) & 0x3FF)
+#define PTX(va)         (((uint)(va) >> PTXSHIFT) & 0x3FF)
+
+#define PTXSHIFT        12      // offset of PTX in a linear address
+#define PDXSHIFT        22      // offset of PDX in a linear address
+
+#define PTE_P           0x001   // Present
+#define PTE_W           0x002   // Writeable
+#define PTE_U           0x004   // User
+#define PTE_ADDR(pte)   ((uint)(pte) & ~0xFFF)
+```
+
+---
+
+### example | translate <scb>0x0804B7A4</scb>
+
+<img src="./img/page_tables/hier_ex_1.png" height="340">
+
+---
+
+### example | translate <scb>0x0804B7A4</scb>
+
+<img src="./img/page_tables/hier_ex_2.png" height="660">
+
+---
+
+### example | translate <scb>0x0804B7A4</scb>
+
+<img src="./img/page_tables/hier_ex_3.png" height="660">
+
+---
+
+### example | translate <scb>0x0804B7A4</scb> | **steps**
+
+| step | value | cost |
+|---|---|---|
+| split | <scb>p = 0x0804B</scb>, <scb>d = 0x7A4</scb> <br> <scb>p0 = 32</scb>, <scb>p1 = 75</scb> | bit operations |
+
+---
+
+### example | translate <scb>0x0804B7A4</scb> | **steps**
+
+| step | value | cost |
+|---|---|---|
+| split | <scb>p = 0x0804B</scb>, <scb>d = 0x7A4</scb> <br> <scb>p0 = 32</scb>, <scb>p1 = 75</scb> | bit operations |
+| directory | base <scb>0x00FED000 + 4 × 32</scb> <br> &rarr; <scb>0x003FF007</scb> | **1st** memory access |
+
+---
+
+### example | translate <scb>0x0804B7A4</scb> | **steps**
+
+| step | value | cost |
+|---|---|---|
+| split | <scb>p = 0x0804B</scb>, <scb>d = 0x7A4</scb> <br> <scb>p0 = 32</scb>, <scb>p1 = 75</scb> | bit operations |
+| directory | base <scb>0x00FED000 + 4 × 32</scb> <br> &rarr; <scb>0x003FF007</scb> | **1st** memory access |
+| page table | <scb>0x003FF000 + 4 × 75</scb> <br> &rarr; <scb>0x01234007</scb> | **2nd** memory access |
+
+---
+
+### example | translate <scb>0x0804B7A4</scb> | **steps**
+
+| step | value | cost |
+|---|---|---|
+| split | <scb>p = 0x0804B</scb>, <scb>d = 0x7A4</scb> <br> <scb>p0 = 32</scb>, <scb>p1 = 75</scb> | bit operations |
+| directory | base <scb>0x00FED000 + 4 × 32</scb> <br> &rarr; <scb>0x003FF007</scb> | **1st** memory access |
+| page table | <scb>0x003FF000 + 4 × 75</scb> <br> &rarr; <scb>0x01234007</scb> | **2nd** memory access |
+| physical | <scb>0x01234000 + 0x7A4</scb> = <scb>0x012347A4</scb> | **3rd** &rarr; the data |
+||
+
+---
+
+addresses of the tables &rarr; **made up**
+
+---
+
+addresses of the tables &rarr; **made up**
+
+the arithmetic &rarr; **exact**
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb> [<scb>vm.c</scb>]
+
+```C [1-2|7|8-9|11-12|14|18|20]
+pte_t *
+walkpgdir(pde_t *pgdir, const void *va, int alloc)
+{
+  pde_t *pde;
+  pte_t *pgtab;
+
+  pde = &pgdir[PDX(va)];
+  if(*pde & PTE_P){
+    pgtab = (pte_t*)P2V(PTE_ADDR(*pde));
+  } else {
+    if(!alloc || (pgtab = (pte_t*)kalloc()) == 0)
+      return 0;
+    // Make sure all those PTE_P bits are zero.
+    memset(pgtab, 0, PGSIZE);
+    // The permissions here are overly generous, but they can
+    // be further restricted by the permissions in the page table
+    // entries, if necessary.
+    *pde = V2P(pgtab) | PTE_P | PTE_W | PTE_U;
+  }
+  return &pgtab[PTX(va)];
+}
+```
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb> [<scb>vm.c</scb>]
+
+```C
+pte_t *
+walkpgdir(pde_t *pgdir, const void *va, int alloc)
+{
+  pde_t *pde;
+  pte_t *pgtab;
+
+  pde = &pgdir[PDX(va)];
+  if(*pde & PTE_P){
+    pgtab = (pte_t*)P2V(PTE_ADDR(*pde));
+  } else {
+    if(!alloc || (pgtab = (pte_t*)kalloc()) == 0)
+      return 0;
+    // Make sure all those PTE_P bits are zero.
+    memset(pgtab, 0, PGSIZE);
+    // The permissions here are overly generous, but they can
+    // be further restricted by the permissions in the page table
+    // entries, if necessary.
+    *pde = V2P(pgtab) | PTE_P | PTE_W | PTE_U;
+  }
+  return &pgtab[PTX(va)];
+}
+```
+
+---
+
+<scb>walkpgdir()</scb> &rarr; **software** version of the hardware walk!
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb>
+
+| code | meaning |
+|---|---|
+| <scb>PDX(va)</scb> | pick **directory** entry |
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb>
+
+| code | meaning |
+|---|---|
+| <scb>PDX(va)</scb> | pick **directory** entry |
+| <scb>PTE_P</scb> set? | page table **exists** |
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb>
+
+| code | meaning |
+|---|---|
+| <scb>PDX(va)</scb> | pick **directory** entry |
+| <scb>PTE_P</scb> set? | page table **exists** |
+| missing + <scb>alloc</scb> | <scb>kalloc()</scb> a **new** page table |
+
+---
+
+### <scb>xv6</scb> | <scb>walkpgdir()</scb>
+
+| code | meaning |
+|---|---|
+| <scb>PDX(va)</scb> | pick **directory** entry |
+| <scb>PTE_P</scb> set? | page table **exists** |
+| missing + <scb>alloc</scb> | <scb>kalloc()</scb> a **new** page table |
+| <scb>PTX(va)</scb> | return **pointer** to PTE |
+||
+
+---
+
+### <scb>xv6</scb> | <scb>P2V()</scb>
+
+why <scb>P2V()</scb>?
+
+---
+
+### <scb>xv6</scb> | <scb>P2V()</scb>
+
+why <scb>P2V()</scb>?
+
+- entries hold **physical** addresses
+
+---
+
+### <scb>xv6</scb> | <scb>P2V()</scb>
+
+why <scb>P2V()</scb>?
+
+- entries hold **physical** addresses
+- kernel code runs on **virtual** addresses
+
+---
+
+do hierarchical page tables **always** save memory?
+
+---
+
+do hierarchical page tables **always** save memory?
+
+## **no!**
+
+---
+
+worst case &rarr; **every** second-level table needed <br> [dense address space]
+
+---
+
+### hierarchical page tables | **worst case**
+
+$$1024 \times 4 \text{ KiB} + 4 \text{ KiB} = 4 \text{ MiB} + 4 \text{ KiB}$$
+
+---
+
+### hierarchical page tables | **worst case**
+
+$$1024 \times 4 \text{ KiB} + 4 \text{ KiB} = 4 \text{ MiB} + 4 \text{ KiB}$$
+
+- one page **more** than the flat array...
+
+---
+
+### hierarchical page tables | **worst case**
+
+$$1024 \times 4 \text{ KiB} + 4 \text{ KiB} = 4 \text{ MiB} + 4 \text{ KiB}$$
+
+- one page **more** than the flat array...
+- ...but every node &rarr; **separate** page
+    - no <scb>4 MiB</scb> contiguous!
+
+---
+
+### flat vs **hierarchical** [x86-32]
+
+| page table | sparse process* | dense process | contiguous? |
+|---|---|---|---|
+| **flat** array |  |  |  |
+
+---
+
+### flat vs **hierarchical** [x86-32]
+
+| page table | sparse process* | dense process | contiguous? |
+|---|---|---|---|
+| **flat** array | **<span style="background-color: darkred; color: white;">&nbsp; 4 MiB &nbsp;</span>** | <scb>4 MiB</scb> | **<span style="background-color: darkred; color: white;">&nbsp; yes &nbsp;</span>** |
+
+---
+
+### flat vs **hierarchical** [x86-32]
+
+| page table | sparse process* | dense process | contiguous? |
+|---|---|---|---|
+| **flat** array | **<span style="background-color: darkred; color: white;">&nbsp; 4 MiB &nbsp;</span>** | <scb>4 MiB</scb> | **<span style="background-color: darkred; color: white;">&nbsp; yes &nbsp;</span>** |
+| **hierarchical** |  |  |  |
+
+---
+
+### flat vs **hierarchical** [x86-32]
+
+| page table | sparse process* | dense process | contiguous? |
+|---|---|---|---|
+| **flat** array | **<span style="background-color: darkred; color: white;">&nbsp; 4 MiB &nbsp;</span>** | <scb>4 MiB</scb> | **<span style="background-color: darkred; color: white;">&nbsp; yes &nbsp;</span>** |
+| **hierarchical** | **<span style="background-color: green; color: white;">&nbsp; 8 KiB &nbsp;</span>** | <scb>4 MiB + 4 KiB</scb> | **<span style="background-color: green; color: white;">&nbsp; no &nbsp;</span>** |
+||
+
+[* _e.g._ one page directory + one page table &rarr; <scb>2</scb> pages]
+
+---
+
+what about **64-bit**?
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+48-bit addresses &rarr; <scb>9</scb>+<scb>9</scb>+<scb>9</scb>+<scb>9</scb>+<scb>12</scb>
+
+<img src="./img/page_tables/x86_64_walk.png" height="600">
+
+---
+
+what do these **names** mean?
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+| <scb>3</scb> | **PDPT** <br> Page Directory Pointer Table | <scb>38</scb>&ndash;<scb>30</scb> | <scb>1 GiB</scb> |
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+| <scb>3</scb> | **PDPT** <br> Page Directory Pointer Table | <scb>38</scb>&ndash;<scb>30</scb> | <scb>1 GiB</scb> |
+| <scb>2</scb> | **PD** <br> Page Directory | <scb>29</scb>&ndash;<scb>21</scb> | <scb>2 MiB</scb> |
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+| <scb>3</scb> | **PDPT** <br> Page Directory Pointer Table | <scb>38</scb>&ndash;<scb>30</scb> | <scb>1 GiB</scb> |
+| <scb>2</scb> | **PD** <br> Page Directory | <scb>29</scb>&ndash;<scb>21</scb> | <scb>2 MiB</scb> |
+| <scb>1</scb> | **PT** <br> Page Table | <scb>20</scb>&ndash;<scb>12</scb> | <scb>4 KiB</scb> page |
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+| <scb>3</scb> | **PDPT** <br> Page Directory Pointer Table | <scb>38</scb>&ndash;<scb>30</scb> | <scb>1 GiB</scb> |
+| <scb>2</scb> | **PD** <br> Page Directory | <scb>29</scb>&ndash;<scb>21</scb> | <scb>2 MiB</scb> |
+| <scb>1</scb> | **PT** <br> Page Table | <scb>20</scb>&ndash;<scb>12</scb> | <scb>4 KiB</scb> page |
+| &ndash; | offset | <scb>11</scb>&ndash;<scb>0</scb> | byte **within** page |
+||
+
+---
+
+### <sc>x86-64</sc> | **four** levels
+
+| level | Intel name | index bits | each entry maps |
+|:---:|---|:---:|---|
+| <scb>4</scb> [root] | **<span style="background-color: darkred; color: white;">&nbsp; PML4 &nbsp;</span>** <br> Page Map Level 4 | <scb>47</scb>&ndash;<scb>39</scb> | <scb>512 GiB</scb> |
+| <scb>3</scb> | **PDPT** <br> Page Directory Pointer Table | <scb>38</scb>&ndash;<scb>30</scb> | <scb>1 GiB</scb> |
+| <scb>2</scb> | **PD** <br> Page Directory | <scb>29</scb>&ndash;<scb>21</scb> | <scb>2 MiB</scb> |
+| <scb>1</scb> | **PT** <br> Page Table | <scb>20</scb>&ndash;<scb>12</scb> | <scb>4 KiB</scb> page |
+| &ndash; | offset | <scb>11</scb>&ndash;<scb>0</scb> | byte **within** page |
+||
+
+---
+
+each table &rarr; **one** <scb>4 KiB</scb> page &rarr; <scb>512</scb> entries &times; <scb>8</scb> bytes &rarr; <scb>9</scb>-bit index
+
+---
+
+### <sc>x86-64</sc> | **example** walk
+
+<scb>va = 0x7ffd5e8c1a2c</scb>
+
+| level | calculation | index |
+|---|---|:---:|
+| **PML4** | <scb>(va >> 39) & 0x1FF</scb> | <scb>255</scb> |
+
+---
+
+### <sc>x86-64</sc> | **example** walk
+
+<scb>va = 0x7ffd5e8c1a2c</scb>
+
+| level | calculation | index |
+|---|---|:---:|
+| **PML4** | <scb>(va >> 39) & 0x1FF</scb> | <scb>255</scb> |
+| **PDPT** | <scb>(va >> 30) & 0x1FF</scb> | <scb>501</scb> |
+
+---
+
+### <sc>x86-64</sc> | **example** walk
+
+<scb>va = 0x7ffd5e8c1a2c</scb>
+
+| level | calculation | index |
+|---|---|:---:|
+| **PML4** | <scb>(va >> 39) & 0x1FF</scb> | <scb>255</scb> |
+| **PDPT** | <scb>(va >> 30) & 0x1FF</scb> | <scb>501</scb> |
+| **PD** | <scb>(va >> 21) & 0x1FF</scb> | <scb>244</scb> |
+
+---
+
+### <sc>x86-64</sc> | **example** walk
+
+<scb>va = 0x7ffd5e8c1a2c</scb>
+
+| level | calculation | index |
+|---|---|:---:|
+| **PML4** | <scb>(va >> 39) & 0x1FF</scb> | <scb>255</scb> |
+| **PDPT** | <scb>(va >> 30) & 0x1FF</scb> | <scb>501</scb> |
+| **PD** | <scb>(va >> 21) & 0x1FF</scb> | <scb>244</scb> |
+| **PT** | <scb>(va >> 12) & 0x1FF</scb> | <scb>193</scb> |
+
+---
+
+### <sc>x86-64</sc> | **example** walk
+
+<scb>va = 0x7ffd5e8c1a2c</scb>
+
+| level | calculation | index |
+|---|---|:---:|
+| **PML4** | <scb>(va >> 39) & 0x1FF</scb> | <scb>255</scb> |
+| **PDPT** | <scb>(va >> 30) & 0x1FF</scb> | <scb>501</scb> |
+| **PD** | <scb>(va >> 21) & 0x1FF</scb> | <scb>244</scb> |
+| **PT** | <scb>(va >> 12) & 0x1FF</scb> | <scb>193</scb> |
+| offset | <scb>va & 0xFFF</scb> | <scb>0xa2c</scb> |
+||
+
+---
+
+so...why such **odd** names?
+
+---
+
+### <sc>x86-64</sc> | **where do the names come from?**
+
+- **PD**, **PT** &rarr; from <scb>32</scb>-bit x86 [our two-level example]
+
+---
+
+### <sc>x86-64</sc> | **where do the names come from?**
+
+- **PD**, **PT** &rarr; from <scb>32</scb>-bit x86 [our two-level example]
+- **PDPT** &rarr; from <sc>PAE</sc> [Pentium Pro, <scb>1995</scb>]
+    - small <scb>4</scb>-entry table **above** page directory
+    - x86-64 &rarr; grew it to <scb>512</scb> entries
+
+---
+
+### <sc>x86-64</sc> | **where do the names come from?**
+
+- **PD**, **PT** &rarr; from <scb>32</scb>-bit x86 [our two-level example]
+- **PDPT** &rarr; from <sc>PAE</sc> [Pentium Pro, <scb>1995</scb>]
+    - small <scb>4</scb>-entry table **above** page directory
+    - x86-64 &rarr; grew it to <scb>512</scb> entries
+- **PML4** &rarr; new **top** level for 64-bit mode
+
+---
+
+### <sc>x86-64</sc> | **where do the names come from?**
+
+- **PD**, **PT** &rarr; from <scb>32</scb>-bit x86 [our two-level example]
+- **PDPT** &rarr; from <sc>PAE</sc> [Pentium Pro, <scb>1995</scb>]
+    - small <scb>4</scb>-entry table **above** page directory
+    - x86-64 &rarr; grew it to <scb>512</scb> entries
+- **PML4** &rarr; new **top** level for 64-bit mode
+- **PML5** &rarr; <scb>5</scb>-level paging [<scb>57</scb>-bit addresses, LA57]
+
+---
+
+### <sc>x86-64</sc> | **huge pages**
+
+walk can **stop early** &rarr; <sc>PS</sc> [page size] bit set in entry:
+
+| entry | <sc>PS</sc> = 1 &rarr; maps | levels walked |
+|---|---|:---:|
+| **PDPT** entry | one <scb>1 GiB</scb> page | <scb>2</scb> |
+
+---
+
+### <sc>x86-64</sc> | **huge pages**
+
+walk can **stop early** &rarr; <sc>PS</sc> [page size] bit set in entry:
+
+| entry | <sc>PS</sc> = 1 &rarr; maps | levels walked |
+|---|---|:---:|
+| **PDPT** entry | one <scb>1 GiB</scb> page | <scb>2</scb> |
+| **PD** entry | one <scb>2 MiB</scb> page | <scb>3</scb> |
+||
+
+<br>
+
+fewer levels **and** fewer TLB entries!
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+| **PML4** | <scb>pgd</scb> [<scb>p4d</scb> folded away] | <scb>p4d</scb> |
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+| **PML4** | <scb>pgd</scb> [<scb>p4d</scb> folded away] | <scb>p4d</scb> |
+| **PDPT** | <scb>pud</scb> [page upper directory] | <scb>pud</scb> |
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+| **PML4** | <scb>pgd</scb> [<scb>p4d</scb> folded away] | <scb>p4d</scb> |
+| **PDPT** | <scb>pud</scb> [page upper directory] | <scb>pud</scb> |
+| **PD** | <scb>pmd</scb> [page middle directory] | <scb>pmd</scb> |
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+| **PML4** | <scb>pgd</scb> [<scb>p4d</scb> folded away] | <scb>p4d</scb> |
+| **PDPT** | <scb>pud</scb> [page upper directory] | <scb>pud</scb> |
+| **PD** | <scb>pmd</scb> [page middle directory] | <scb>pmd</scb> |
+| **PT** | <scb>pte</scb> [page table entries] | <scb>pte</scb> |
+||
+
+---
+
+### <sc>Linux</sc> | **names** for the same levels
+
+| Intel | <sc>Linux</sc> [<scb>4</scb> levels] | <sc>Linux</sc> [<scb>5</scb> levels] |
+|---|---|---|
+| **PML5** | &ndash; | <scb>pgd</scb> [page global directory] |
+| **PML4** | <scb>pgd</scb> [<scb>p4d</scb> folded away] | <scb>p4d</scb> |
+| **PDPT** | <scb>pud</scb> [page upper directory] | <scb>pud</scb> |
+| **PD** | <scb>pmd</scb> [page middle directory] | <scb>pmd</scb> |
+| **PT** | <scb>pte</scb> [page table entries] | <scb>pte</scb> |
+||
+
+<br>
+
+<font size="6">[architecture-**neutral** names &rarr; same code on x86-64, ARM64, RISC-V]</font>
+
+---
+
+### page table **levels**
+
+| arch | levels | bits | accesses per TLB miss |
+|---|---|---|---|
+| **x86-32** | <scb>2</scb> | <scb>10</scb>/<scb>10</scb>/<scb>12</scb> | <scb>2</scb> + <scb>1</scb> |
+
+---
+
+### page table **levels**
+
+| arch | levels | bits | accesses per TLB miss |
+|---|---|---|---|
+| **x86-32** | <scb>2</scb> | <scb>10</scb>/<scb>10</scb>/<scb>12</scb> | <scb>2</scb> + <scb>1</scb> |
+| **x86-64** | <scb>4</scb> | <scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>12</scb> | <scb>4</scb> + <scb>1</scb> |
+
+---
+
+### page table **levels**
+
+| arch | levels | bits | accesses per TLB miss |
+|---|---|---|---|
+| **x86-32** | <scb>2</scb> | <scb>10</scb>/<scb>10</scb>/<scb>12</scb> | <scb>2</scb> + <scb>1</scb> |
+| **x86-64** | <scb>4</scb> | <scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>12</scb> | <scb>4</scb> + <scb>1</scb> |
+| **x86-64** [LA57] | <scb>5</scb> | <scb>9</scb> &times; <scb>5</scb> / <scb>12</scb> | <scb>5</scb> + <scb>1</scb> |
+||
+
+---
+
+### page table **levels**
+
+| arch | levels | bits | accesses per TLB miss |
+|---|---|---|---|
+| **x86-32** | <scb>2</scb> | <scb>10</scb>/<scb>10</scb>/<scb>12</scb> | <scb>2</scb> + <scb>1</scb> |
+| **x86-64** | <scb>4</scb> | <scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>9</scb>/<scb>12</scb> | <scb>4</scb> + <scb>1</scb> |
+| **x86-64** [LA57] | <scb>5</scb> | <scb>9</scb> &times; <scb>5</scb> / <scb>12</scb> | <scb>5</scb> + <scb>1</scb> |
+
+<br>
+
+same split on 64-bit ARM [<scb>4 KiB</scb> pages] &rarr; see <scb>page_split</scb> output
+
+---
+
+<center><div class="center" data-id="box" style="height: 75px; width: 522px; background: orange;">
+<b>TLBs</b> really matter!
+</div></center>
+
+---
+
+## hardware **virtualization**
+
+---
+
+virtual machine &rarr; thinks it **owns** page tables...
+
+---
+
+virtual machine &rarr; thinks it **owns** page tables...
+
+...but **hypervisor** owns real physical memory
+
+---
+
+### virtualization | **nested page tables**
+
+**three** kinds of addresses:
+
+<img src="./img/page_tables/nested_1.png" height="300">
+
+---
+
+### virtualization | **nested page tables**
+
+| address | translated by | managed by |
+|---|---|---|
+| **guest virtual** | guest page tables | guest kernel |
+
+---
+
+### virtualization | **nested page tables**
+
+| address | translated by | managed by |
+|---|---|---|
+| **guest virtual** | guest page tables | guest kernel |
+| **guest physical** | nested [extended] page tables | hypervisor |
+
+---
+
+### virtualization | **nested page tables**
+
+| address | translated by | managed by |
+|---|---|---|
+| **guest virtual** | guest page tables | guest kernel |
+| **guest physical** | nested [extended] page tables | hypervisor |
+| **machine physical** | real memory |  |
+||
+
+---
+
+how many memory accesses for **one** load/store [x86-32, TLB miss]?
+
+---
+
+how many memory accesses for **one** load/store [x86-32, TLB miss]?
+
+not <scb>2</scb> + <scb>2</scb>...
+
+---
+
+### virtualization | **nested paging**
+
+**two** sets of page tables [x86-32 guest, <scb>2</scb>-level nested]
+
+<img src="./img/page_tables/nested_walk_0.png" height="560">
+
+---
+
+### virtualization | **nested paging**
+
+guest <scb>cr3</scb> &rarr; a **guest-physical** address &rarr; **nested** walk first [<scb>1</scb>, <scb>2</scb>], then read guest PD [<scb>3</scb>]
+
+<img src="./img/page_tables/nested_walk_1.png" height="560">
+
+---
+
+### virtualization | **nested paging**
+
+guest PD entry &rarr; **another** guest-physical address &rarr; nested walk **again** [<scb>4</scb>&ndash;<scb>6</scb>]
+
+<img src="./img/page_tables/nested_walk_2.png" height="560">
+
+---
+
+### virtualization | **nested paging**
+
+guest PT entry &rarr; data page's guest-physical address &rarr; nested walk [<scb>7</scb>, <scb>8</scb>], then **data** [<scb>9</scb>]
+
+<img src="./img/page_tables/nested_walk_3.png" height="560">
+
+---
+
+### virtualization | **nested paging**
+
+every guest page-table access &rarr; **itself** needs translation!
+
+<img src="./img/page_tables/nested_walk_4.png" height="560">
+
+**8** table reads + **1** data read [native: <scb>2</scb> + <scb>1</scb>]
+
+---
+
+### virtualization | **2-D walk**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>$n$</scb> | guest levels | <scb>2</scb> [x86-32] <br> <scb>4</scb> [x86-64] |
+
+---
+
+### virtualization | **2-D walk**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>$n$</scb> | guest levels | <scb>2</scb> [x86-32] <br> <scb>4</scb> [x86-64] |
+| <scb>$m$</scb> | host [nested] levels | <scb>2</scb> [x86-32] <br> <scb>4</scb> [x86-64] |
+||
+
+---
+
+### virtualization | **2-D walk**
+
+| symbol | meaning | value |
+| --- | --- | --- |
+| <scb>$n$</scb> | guest levels | <scb>2</scb> [x86-32] <br> <scb>4</scb> [x86-64] |
+| <scb>$m$</scb> | host [nested] levels | <scb>2</scb> [x86-32] <br> <scb>4</scb> [x86-64] |
+||
+
+<br>
+
+$$\text{accesses per TLB miss} = (n+1)(m+1) - 1$$
+
+---
+
+### virtualization | **2-D walk**
+
+$$\text{accesses per TLB miss} = (n+1)(m+1) - 1$$
+
+| system | <scb>$n$</scb> | <scb>$m$</scb> | accesses |
+|---|---|---|---|
+| **native** x86-32 | <scb>2</scb> | &mdash; | <scb>2</scb> |
+
+---
+
+### virtualization | **2-D walk**
+
+$$\text{accesses per TLB miss} = (n+1)(m+1) - 1$$
+
+| system | <scb>$n$</scb> | <scb>$m$</scb> | accesses |
+|---|---|---|---|
+| **native** x86-32 | <scb>2</scb> | &mdash; | <scb>2</scb> |
+| **nested** x86-32 | <scb>2</scb> | <scb>2</scb> | <scb>8</scb> |
+
+---
+
+### virtualization | **2-D walk**
+
+$$\text{accesses per TLB miss} = (n+1)(m+1) - 1$$
+
+| system | <scb>$n$</scb> | <scb>$m$</scb> | accesses |
+|---|---|---|---|
+| **native** x86-32 | <scb>2</scb> | &mdash; | <scb>2</scb> |
+| **nested** x86-32 | <scb>2</scb> | <scb>2</scb> | <scb>8</scb> |
+| **nested** x86-64 | <scb>4</scb> | <scb>4</scb> | <scb>24</scb> |
+||
+
+---
+
+**<span style="background-color: darkred; color: white;">&nbsp; quadratic &nbsp;</span>** growth in memory accesses!
+
+---
+
+### virtualization | **TLBs grew**
+
+- <scb>~2005</scb> &rarr; hardware virtualization [VT-x, AMD-V]
+    - TLBs &rarr; ~<scb>100</scb>s of entries
+
+---
+
+### virtualization | **TLBs grew**
+
+- <scb>~2005</scb> &rarr; hardware virtualization [VT-x, AMD-V]
+    - TLBs &rarr; ~<scb>100</scb>s of entries
+- <scb>2007-08</scb> &rarr; **nested** paging in hardware [AMD NPT, Intel EPT]
+
+---
+
+### virtualization | **TLBs grew**
+
+- <scb>~2005</scb> &rarr; hardware virtualization [VT-x, AMD-V]
+    - TLBs &rarr; ~<scb>100</scb>s of entries
+- <scb>2007-08</scb> &rarr; **nested** paging in hardware [AMD NPT, Intel EPT]
+- today &rarr; **thousands**
+    - _e.g._ <scb>2048</scb> L2 TLB entries on AMD Zen 2
+    - <scb>3072</scb> on Zen 4
+
+---
+
+### virtualization | **TLBs grew**
+
+- <scb>~2005</scb> &rarr; hardware virtualization [VT-x, AMD-V]
+    - TLBs &rarr; ~<scb>100</scb>s of entries
+- <scb>2007-08</scb> &rarr; **nested** paging in hardware [AMD NPT, Intel EPT]
+- today &rarr; **thousands**
+    - _e.g._ <scb>2048</scb> L2 TLB entries on AMD Zen 2
+    - <scb>3072</scb> on Zen 4
+
+<br>
+<br>
+
+also &rarr; programs' **working sets** grew
+
+---
+
+### memory protection | **recap**
+
+- **security** + **reliability** &rarr; need memory protection
+
+---
+
+### memory protection | **recap**
+
+- **security** + **reliability** &rarr; need memory protection
+- software protection &rarr; **inline** checks
+    - cost &rarr; **every** access
+
+---
+
+### memory protection | **recap**
+
+- **security** + **reliability** &rarr; need memory protection
+- software protection &rarr; **inline** checks
+    - cost &rarr; **every** access
+- hardware protection &rarr; **page tables** + **caches** [TLB]
+
+---
+
+### memory protection | **recap**
+
+- **security** + **reliability** &rarr; need memory protection
+- software protection &rarr; **inline** checks
+    - cost &rarr; **every** access
+- hardware protection &rarr; **page tables** + **caches** [TLB]
+
+<br>
+<br>
+
+hardware/software **co-design**!
+
+---
+
+### memory protection | **recap**
+
+- **security** + **reliability** &rarr; need memory protection
+- software protection &rarr; **inline** checks
+    - cost &rarr; **every** access
+- hardware protection &rarr; **page tables** + **caches** [TLB]
+
+<br>
+<br>
+
+hardware/software **co-design**!
+
+**kernel** writes tables, **hardware** walks them!
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+| **page table** | page &rarr; frame + bits | valid, writable, user... |
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+| **page table** | page &rarr; frame + bits | valid, writable, user... |
+| **bits** | unmapped regions, read-only, COW, sharing | page fault on violation |
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+| **page table** | page &rarr; frame + bits | valid, writable, user... |
+| **bits** | unmapped regions, read-only, COW, sharing | page fault on violation |
+| **TLB** | caches translations | flush/ASIDs on switch |
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+| **page table** | page &rarr; frame + bits | valid, writable, user... |
+| **bits** | unmapped regions, read-only, <br> COW, sharing | page fault on violation |
+| **TLB** | caches translations | flush/ASIDs on switch |
+| **hierarchical** | tree of page-sized nodes | unmapped regions <br> cost **nothing** |
+
+---
+
+### page tables | **summary**
+
+| concept | idea | detail |
+|---|---|---|
+| **pages**/**frames** | fixed-size, power of two | non-contiguous physical memory |
+| **page table** | page &rarr; frame + bits | valid, writable, user... |
+| **bits** | unmapped regions, read-only, <br> COW, sharing | page fault on violation |
+| **TLB** | caches translations | flush/ASIDs on switch |
+| **hierarchical** | tree of page-sized nodes | unmapped regions <br> cost **nothing** |
+| **nested** | VMs: 2-D walk | <scb>(n+1)(m+1)-1</scb> accesses |
+||
+
+---
+
+**next topic** &rarr; file systems | **API**
+                    </textarea>
+                </section>
+            </div>
+        </div>
+        <script src="assets/reveal-js/dist/reveal.js"></script>
+        <script src="assets/reveal-js/plugin/markdown/markdown.js"></script>
+        <script src="assets/reveal-js/plugin/highlight/highlight.js"></script>
+        <script src="assets/reveal-js/plugin/zoom/zoom.js"></script>
+        <script src="assets/reveal-js/plugin/notes/notes.js"></script>
+        <script src="assets/reveal-js/plugin/math/math.js"></script>
+
+        
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal.js-mermaid-plugin/plugin/mermaid/mermaid.min.js"></script>
+                    
+                
+            
+                
+                    
+                        <script src="https://cdn.jsdelivr.net/npm/reveal-plantuml/dist/reveal-plantuml.min.js"></script>
+                    
+                
+            
+        
+
+        <script>
+            Reveal.initialize({
+                
+                    
+                        history: true,
+                    
+                        slideNumber: "c/t",
+                    
+                        height: 1080,
+                    
+                        width: 1920,
+                    
+                        transition: "fade",
+                    
+                        backgroundTransition: "slide",
+                    
+                        RevealMermaid: {"htmlLabels": true, "useMaxWidth": true},
+                    
+                
+                plugins: [
+                    RevealMarkdown,
+                    RevealHighlight,
+                    RevealZoom,
+                    RevealNotes,
+                    RevealMath,
+
+                    
+                        
+                            
+                                RevealMermaid,
+                            
+                        
+                            
+                        
+                    
+                ],
+            });
+        </script>
+    </body>
+</html>

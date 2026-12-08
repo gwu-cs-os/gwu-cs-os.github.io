@@ -232,55 +232,95 @@ how slow is a **random** 4 KiB read?
 
 ### disk | **one random 4 KiB read**
 
-- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
+- assume &rarr; <scb>7200</scb> RPM, <scb>200</scb> MB/s media rate
+
+| step | calculation | result |
+|---|---|---|
+| one revolution | $\frac{60}{7200}$ s | <scb>8.33</scb> ms |
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
-- average **rotation** &rarr; half a revolution $= 4.17$ ms
+- assume &rarr; <scb>7200</scb> RPM, <scb>200</scb> MB/s media rate
+
+| step | calculation | result |
+|---|---|---|
+| one revolution | $\frac{60}{7200}$ s | <scb>8.33</scb> ms |
+| average **rotation** | half a revolution | <scb>4.17</scb> ms |
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
-- average **rotation** &rarr; half a revolution $= 4.17$ ms
-- average **seek** &rarr; $\approx 8$ ms
+- assume &rarr; <scb>7200</scb> RPM, <scb>200</scb> MB/s media rate
+
+| step | calculation | result |
+|---|---|---|
+| one revolution | $\frac{60}{7200}$ s | <scb>8.33</scb> ms |
+| average **rotation** | half a revolution | <scb>4.17</scb> ms |
+| average **seek** | [typical drive] | $\approx$ <scb>8</scb> ms |
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-- $RPM = 7200$ &rarr; one revolution $= \frac{60}{7200}$ s $= 8.33$ ms
-- average **rotation** &rarr; half a revolution $= 4.17$ ms
-- average **seek** &rarr; $\approx 8$ ms
-- **transfer** 4 KiB at <scb>200</scb> MB/s &rarr; $\frac{4096}{200 \times 10^6}$ s $= 20.5$ &micro;s
+- assume &rarr; <scb>7200</scb> RPM, <scb>200</scb> MB/s media rate
+
+| step | calculation | result |
+|---|---|---|
+| one revolution | $\frac{60}{7200}$ s | <scb>8.33</scb> ms |
+| average **rotation** | half a revolution | <scb>4.17</scb> ms |
+| average **seek** | [typical drive] | $\approx$ <scb>8</scb> ms |
+| **transfer** 4 KiB | $\frac{4096}{200 \times 10^6}$ s | <scb>20.5</scb> &micro;s |
+||
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+$$T = T_{seek} + T_{rot} + T_{xfer}$$
+
+| quantity | calculation | result |
+|---|---|---|
+| time $T$ | $8 + 4.17 + 0.02$ | <scb>12.19</scb> ms |
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+$$T = T_{seek} + T_{rot} + T_{xfer}$$
 
-- $\frac{1000}{12.19} \approx 82$ reads/s
-- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+| quantity | calculation | result |
+|---|---|---|
+| time $T$ | $8 + 4.17 + 0.02$ | <scb>12.19</scb> ms |
+| reads/s | $\frac{1000}{12.19}$ | $\approx$ <scb>82</scb> |
 
 ---
 
 ### disk | **one random 4 KiB read**
 
-$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+$$T = T_{seek} + T_{rot} + T_{xfer}$$
 
-- $\frac{1000}{12.19} \approx 82$ reads/s
-- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+| quantity | calculation | result |
+|---|---|---|
+| time $T$ | $8 + 4.17 + 0.02$ | <scb>12.19</scb> ms |
+| reads/s | $\frac{1000}{12.19}$ | $\approx$ <scb>82</scb> |
+| throughput | $82 \times 4$ KiB | $\approx$ <scb>0.34</scb> MB/s |
+||
+
+---
+
+### disk | **one random 4 KiB read**
+
+$$T = T_{seek} + T_{rot} + T_{xfer}$$
+
+| quantity | calculation | result |
+|---|---|---|
+| time $T$ | $8 + 4.17 + 0.02$ | <scb>12.19</scb> ms |
+| reads/s | $\frac{1000}{12.19}$ | $\approx$ <scb>82</scb> |
+| throughput | $82 \times 4$ KiB | $\approx$ <scb>0.34</scb> MB/s |
+||
 
 <br>
 
@@ -290,10 +330,14 @@ sequential &rarr; <scb>200</scb> MB/s &rarr; **~600x** faster!
 
 ### disk | **one random 4 KiB read**
 
-$$T = T_{seek} + T_{rot} + T_{xfer} \approx 8 + 4.17 + 0.02 = 12.19 \text{ ms}$$
+$$T = T_{seek} + T_{rot} + T_{xfer}$$
 
-- $\frac{1000}{12.19} \approx 82$ reads/s
-- $82 \times 4$ KiB $\approx$ <scb>0.34</scb> MB/s
+| quantity | calculation | result |
+|---|---|---|
+| time $T$ | $8 + 4.17 + 0.02$ | <scb>12.19</scb> ms |
+| reads/s | $\frac{1000}{12.19}$ | $\approx$ <scb>82</scb> |
+| throughput | $82 \times 4$ KiB | $\approx$ <scb>0.34</scb> MB/s |
+||
 
 <br>
 
@@ -322,13 +366,13 @@ two technologies:
 
 ---
 
-NAND flash reads:
+### flash | **NAND reads**
 
 - unit &rarr; a **page** [<scb>4</scb>&ndash;<scb>16</scb> KiB]
 
 ---
 
-NAND flash reads:
+### flash | **NAND reads**
 
 - unit &rarr; a **page** [<scb>4</scb>&ndash;<scb>16</scb> KiB]
 - **random** access &rarr; any page as fast as any other
@@ -367,7 +411,7 @@ but...**writes** are a different story
 
 - write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
 - back to <scb>1</scb>? &rarr; must **erase**
-- erase unit &rarr; a whole **erase block** [many pages]
+- erase unit &rarr; a whole **<span style="background-color: darkred; color: white;">&nbsp;erase block&nbsp;</span>** [many pages]
 
 ---
 
@@ -375,7 +419,7 @@ but...**writes** are a different story
 
 - write &rarr; bits can only go <scb>1</scb> &rarr; <scb>0</scb>
 - back to <scb>1</scb>? &rarr; must **erase**
-- erase unit &rarr; a whole **erase block** [many pages]
+- erase unit &rarr; a whole **<span style="background-color: darkred; color: white;">&nbsp;erase block&nbsp;</span>** [many pages]
 - each erase block &rarr; **limited** number of erases
 
 Note:
@@ -438,11 +482,44 @@ want &rarr; replace <scb>b</scb> with <scb>e</scb>
 
 ### flash | **write in place** | **cost**
 
-- $t_R \approx 0.05$ ms [read page]
-- $t_P \approx 0.5$ ms [program page]
-- $t_E \approx 3$ ms [erase block]
+| symbol | meaning | value |
+|---|---|---|
+| $t_R$ | **read** one page | $\approx$ <scb>0.05</scb> ms |
 
 ---
+
+### flash | **write in place** | **cost**
+
+| symbol | meaning | value |
+|---|---|---|
+| $t_R$ | **read** one page | $\approx$ <scb>0.05</scb> ms |
+| $t_P$ | **program** [write] one page | $\approx$ <scb>0.5</scb> ms |
+
+---
+
+### flash | **write in place** | **cost**
+
+| symbol | meaning | value |
+|---|---|---|
+| $t_R$ | **read** one page | $\approx$ <scb>0.05</scb> ms |
+| $t_P$ | **program** [write] one page | $\approx$ <scb>0.5</scb> ms |
+| $t_E$ | **erase** one block | $\approx$ <scb>3</scb> ms |
+
+---
+
+### flash | **write in place** | **cost**
+
+| symbol | meaning | value |
+|---|---|---|
+| $t_R$ | **read** one page | $\approx$ <scb>0.05</scb> ms |
+| $t_P$ | **program** [write] one page | $\approx$ <scb>0.5</scb> ms |
+| $t_E$ | **erase** one block | $\approx$ <scb>3</scb> ms |
+| $N$ | pages per erase block | <scb>4</scb> [figure] &ndash; <scb>256</scb> [real chip] |
+||
+
+---
+
+### flash | **write in place** | **cost**
 
 $$T_{in-place} = (N-1) t_R + t_E + N t_P$$
 
@@ -451,6 +528,8 @@ $$T_{in-place} = (N-1) t_R + t_E + N t_P$$
 | $N = 4$ [figure] | <scb>5.15</scb> ms | <scb>0.5</scb> ms | **10x** |
 
 ---
+
+### flash | **write in place** | **cost**
 
 $$T_{in-place} = (N-1) t_R + t_E + N t_P$$
 
@@ -685,33 +764,42 @@ first &rarr; a simple flash file system: <sc>JFFS</sc>
 
 ---
 
-flash as a **ring buffer**:
+### <sc>JFFS</sc> | flash as a **ring buffer**
 
-- **head** &rarr; where the next write goes
-
----
-
-flash as a **ring buffer**:
-
-- **head** &rarr; where the next write goes
-- **tail** &rarr; oldest data
+| part | meaning |
+|---|---|
+| **head** | where the **next** write goes |
 
 ---
 
-flash as a **ring buffer**:
+### <sc>JFFS</sc> | flash as a **ring buffer**
 
-- **head** &rarr; where the next write goes
-- **tail** &rarr; oldest data
-- between tail and head &rarr; **written** pages
+| part | meaning |
+|---|---|
+| **head** | where the **next** write goes |
+| **tail** | **oldest** data |
 
 ---
 
-flash as a **ring buffer**:
+### <sc>JFFS</sc> | flash as a **ring buffer**
 
-- **head** &rarr; where the next write goes
-- **tail** &rarr; oldest data
-- between tail and head &rarr; **written** pages
-- outside &rarr; **erased** pages
+| part | meaning |
+|---|---|
+| **head** | where the **next** write goes |
+| **tail** | **oldest** data |
+| between tail and head | **written** pages |
+
+---
+
+### <sc>JFFS</sc> | flash as a **ring buffer**
+
+| part | meaning |
+|---|---|
+| **head** | where the **next** write goes |
+| **tail** | **oldest** data |
+| between tail and head | **written** pages |
+| outside | **erased** pages |
+||
 
 ---
 
@@ -918,7 +1006,10 @@ imagine &rarr; SSD **80%** full, **3%** modified
 
 imagine &rarr; SSD **80%** full, **3%** modified
 
-$$\frac{80}{3} \approx 27 \text{ live pages copied per garbage page freed}$$
+| quantity | calculation | result |
+|---|---|---|
+| live pages copied <br> per garbage page freed | $\frac{80}{3}$ | $\approx$ <scb>27</scb> |
+||
 
 <br>
 
@@ -1459,19 +1550,25 @@ iderw(struct buf *b)
 
 ---
 
-<scb>idequeue</scb> &rarr; append at **end**
+### <scb>xv6</scb> | **disk scheduling**
+
+- <scb>idequeue</scb> &rarr; append at **end**
 
 ---
 
-<scb>idequeue</scb> &rarr; append at **end**
+### <scb>xv6</scb> | **disk scheduling**
 
-disk scheduling &rarr; **FCFS**!
+- <scb>idequeue</scb> &rarr; append at **end**
+- disk scheduling &rarr; **FCFS**!
 
 ---
 
-<scb>idequeue</scb> &rarr; append at **end**
+### <scb>xv6</scb> | **disk scheduling**
 
-disk scheduling &rarr; **FCFS**!
+- <scb>idequeue</scb> &rarr; append at **end**
+- disk scheduling &rarr; **FCFS**!
+
+<br>
 
 <sc>Linux</sc> &rarr; pluggable I/O schedulers:
 
@@ -1840,8 +1937,9 @@ write()           :      2.0 us each
 write() + fsync() :    687.7 us each
 ```
 
-- <scb>write()</scb> &rarr; copy into **page cache**, return
-- <scb>fsync()</scb> &rarr; wait for the **device** &rarr; **~300x** slower
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>2.0</scb> &micro;s | <scb>1x</scb> |
 
 ---
 
@@ -1853,8 +1951,49 @@ write()           :      2.0 us each
 write() + fsync() :    687.7 us each
 ```
 
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>2.0</scb> &micro;s | <scb>1x</scb> |
+| <scb>write()</scb> + <scb>fsync()</scb> | <scb>687.7</scb> &micro;s | $\frac{687.7}{2.0} \approx$ **344x** |
+||
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb> | **results**
+
+```
+$ ./write_vs_fsync
+write()           :      2.0 us each
+write() + fsync() :    687.7 us each
+```
+
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>2.0</scb> &micro;s | <scb>1x</scb> |
+| <scb>write()</scb> + <scb>fsync()</scb> | <scb>687.7</scb> &micro;s | $\frac{687.7}{2.0} \approx$ **344x** |
+||
+
 - <scb>write()</scb> &rarr; copy into **page cache**, return
-- <scb>fsync()</scb> &rarr; wait for the **device** &rarr; **~300x** slower
+- <scb>fsync()</scb> &rarr; wait for the **device**
+
+---
+
+### example | <scb>write()</scb> vs <scb>fsync()</scb> | **results**
+
+```
+$ ./write_vs_fsync
+write()           :      2.0 us each
+write() + fsync() :    687.7 us each
+```
+
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>2.0</scb> &micro;s | <scb>1x</scb> |
+| <scb>write()</scb> + <scb>fsync()</scb> | <scb>687.7</scb> &micro;s | $\frac{687.7}{2.0} \approx$ **344x** |
+||
+
+- <scb>write()</scb> &rarr; copy into **page cache**, return
+- <scb>fsync()</scb> &rarr; wait for the **device**
 
 ...and what if power fails **before** <scb>fsync()</scb>?
 

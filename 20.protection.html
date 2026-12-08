@@ -118,12 +118,8 @@ any protection mechanisms you **already** know?
 
 **type-safe** languages!
 
----
-
-**type-safe** languages!
-
 - <sc>Java</sc>, <sc>Python</sc>
-- can't access memory **outside** an object
+    - can't access memory **outside** an object
 
 ---
 
@@ -193,8 +189,6 @@ program may only touch **one** region of memory
 program may only touch **one** region of memory
 - every load/store &rarr; **checked** against region
 - outside? &rarr; **software** "segmentation fault"
-
----
 
 checks inserted by:
 1. **compiler**
@@ -320,70 +314,52 @@ real sandboxes:
 | checked | **1** load + add + compare + branch |
 ||
 
----
-
-### real "sandboxes"
-
+real sandboxes:
 - also check **lower** bound &rarr; **both** ends
 - ...or **mask** address into region
 
 ---
 
-### type safety | **strong** type system
+### type safety | **idea**
 
----
-
-### type safety | **strong** type system
-
+**strong** type system:
 - every pointer &rarr; object of **defined** type
 
 ---
 
-### type safety | **strong** type system
+### type safety | **idea**
 
+**strong** type system:
 - every pointer &rarr; object of **defined** type
 - type &rarr; known **size**
 
 ---
 
-### type safety | **strong** type system
+### type safety | **idea**
 
+**strong** type system:
 - every pointer &rarr; object of **defined** type
 - type &rarr; known **size**
 
 <br>
 
-so...runtime can check **every access**
+so...runtime can **check** every access
 
 ---
 
 ### type safety | **example**
 
-consider an array of size <scb>16</scb>
-
-| access | result |
-| --- | --- |
-| `x[10]` | inside |
-| `x[20]` | outside |
-||
-
----
-
-### type safety | **example**
-
-consider an array of size <scb>16</scb>
-
-| access | result |
-| --- | --- |
-| `x[10]` | inside |
-| `x[20]` | outside |
-||
+- <scb>x[10]</scb> &rarr; inside
+- <scb>x[20]</scb> &rarr; outside
 
 prediction?
 
 ---
 
 ### type safety | **example**
+
+- <scb>x[10]</scb> &rarr; inside
+- <scb>x[20]</scb> &rarr; outside
 
 ```
 $ python3 -c 'x = [0]*16; print(x[10]); print(x[20])'
@@ -482,9 +458,9 @@ same loop, <scb>200</scb> million loads from a <scb>16 KiB</scb> region:
 ### software protection | **today**
 
 - <sc>NaCl</sc> &rarr; **deprecated**
-- replaced by <sc>WebAssembly</sc>
+    - replaced by <sc>WebAssembly</sc>
 
----
+<br>
 
 fun fact &rarr; 64-bit <sc>WebAssembly</sc> runtimes:
 - reserve <scb>4 GiB</scb> + **guard** region per sandbox
@@ -572,12 +548,22 @@ every access &rarr; checked **in parallel**
 
 ### hardware | **memory protection unit**
 
+**where**?
+
+---
+
+### hardware | **memory protection unit**
+
+**where**?
+
 - small **embedded** systems
     - ~<scb>64 KiB</scb> memory
 
 ---
 
 ### hardware | **memory protection unit**
+
+**where**?
 
 - small **embedded** systems
     - ~<scb>64 KiB</scb> memory
@@ -587,6 +573,8 @@ every access &rarr; checked **in parallel**
 ---
 
 ### hardware | **memory protection unit**
+
+**where**?
 
 - small **embedded** systems
     - ~<scb>64 KiB</scb> memory
@@ -632,13 +620,7 @@ each process &rarr; its **own** **<span style="background-color: darkred; color:
 
 ### virtual address space
 
-<img src="./img/protection/vas_1.png" height="750">
-
----
-
-### virtual address space
-
-<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/vas_1.png" height="350">
@@ -656,7 +638,7 @@ each process &rarr; its **own** **<span style="background-color: darkred; color:
 
 ### virtual address space
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/vas_1.png" height="350">
@@ -676,7 +658,7 @@ each process &rarr; its **own** **<span style="background-color: darkred; color:
 
 ### virtual address space
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 30% 70%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/vas_1.png" height="350">
@@ -705,27 +687,28 @@ is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
 
 is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
 
-**no**! user part is much smaller!
-
----
-
-### virtual address space | **64-bit**
-
+**no**! user part is much smaller:
 - <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
 
 ---
 
 ### virtual address space | **64-bit**
 
+is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
+
+**no**! user part is much smaller:
 - <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
-- <sc>ARM64</sc> &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
+- <sc>ARM64</sc> [this machine] &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
 
 ---
 
 ### virtual address space | **64-bit**
 
+is it really <scb>0</scb> &rarr; <scb>$2^{64}$</scb>?
+
+**no**! user part is much smaller:
 - <sc>x86-64</sc> &rarr; <scb>$2^{47}$</scb> [<scb>128 TiB</scb>]
-- <sc>ARM64</sc> &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
+- <sc>ARM64</sc> [this machine] &rarr; <scb>$2^{48}$</scb> [<scb>256 TiB</scb>]
 - upper part &rarr; **kernel**
 
 Note:
@@ -735,6 +718,24 @@ Note:
 
 let's look at a **real** address space &rarr; <scb>/proc/self/maps</scb>
 
+---
+
+### virtual address space | **real**
+
+``` [1|2-4|5|6-8|10]
+$ cat /proc/self/maps
+aaaae1ff0000-aaaae1ff9000 r-xp 00000000 00:35 33654118   /usr/bin/cat
+aaaae200f000-aaaae2010000 r--p 0000f000 00:35 33654118   /usr/bin/cat
+aaaae2010000-aaaae2011000 rw-p 00010000 00:35 33654118   /usr/bin/cat
+aaaae902e000-aaaae904f000 rw-p 00000000 00:00 0          [heap]
+ffff9bfe0000-ffff9c16c000 r-xp 00000000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c16c000-ffff9c17c000 ---p 0018c000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c180000-ffff9c182000 rw-p 00190000 00:35 33654653   /usr/lib/aarch64-linux-gnu/libc.so.6
+ffff9c192000-ffff9c1b9000 r-xp 00000000 00:35 33654635   /usr/lib/aarch64-linux-gnu/ld-linux-aarch64.so.1
+ffffdb5a9000-ffffdb5ca000 rw-p 00000000 00:00 0          [stack]
+```
+
+[64-bit ARM Linux, trimmed]
 
 ---
 
@@ -810,23 +811,16 @@ and **between** regions?
 
 ### virtual address space | **unmapped regions**
 
-<img src="img/protection/vas_2.png" height="750">
-
----
-
-### virtual address space | **unmapped regions**
-
-<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
-<img src="img/protection/vas_2.png" height="450">
+<img src="./img/protection/vas_2.png" height="350">
 
 </div>
 
 <div>
 
-accessing some addresses 
-- **segmentation fault**
+accessing some addresses &rarr; **segmentation fault**
 
 </div>
 </div>
@@ -835,17 +829,16 @@ accessing some addresses
 
 ### virtual address space | **unmapped regions**
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
-<img src="./img/protection/vas_2.png" height="450">
+<img src="./img/protection/vas_2.png" height="350">
 
 </div>
 
 <div>
 
-accessing some addresses 
-- **segmentation fault**
+accessing some addresses &rarr; **segmentation fault**
 - _e.g._ <scb>*NULL</scb>
 
 </div>
@@ -855,17 +848,16 @@ accessing some addresses
 
 ### virtual address space | **unmapped regions**
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
-<img src="./img/protection/vas_2.png" height="450">
+<img src="./img/protection/vas_2.png" height="350">
 
 </div>
 
 <div>
 
-accessing some addresses 
-- **segmentation fault**
+accessing some addresses &rarr; **segmentation fault**
 - _e.g._ <scb>*NULL</scb>
 - **not** all memory is accessible
 
@@ -879,14 +871,17 @@ accessing some addresses
 <div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
-<img src="./img/protection/vas_2.png" height="450">
+<img src="./img/protection/vas_2.png" height="350">
 
 </div>
 
 <div>
 
-system calls 
-- change accessible memory
+accessing some addresses &rarr; **segmentation fault**
+- _e.g._ <scb>*NULL</scb>
+- **not** all memory is accessible
+
+system calls &rarr; change accessible memory:
 - <scb>sbrk()</scb>, <scb>mmap()</scb> &rarr; **add** memory
 
 </div>
@@ -899,14 +894,17 @@ system calls
 <div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
 <div>
 
-<img src="./img/protection/vas_2.png" height="450">
+<img src="./img/protection/vas_2.png" height="350">
 
 </div>
 
 <div>
 
-system calls 
-- change accessible memory
+accessing some addresses &rarr; **segmentation fault**
+- _e.g._ <scb>*NULL</scb>
+- **not** all memory is accessible
+
+system calls &rarr; change accessible memory:
 - <scb>sbrk()</scb>, <scb>mmap()</scb> &rarr; **add** memory
 - <scb>mprotect()</scb> &rarr; change **permissions**
 
@@ -1344,12 +1342,9 @@ so...what does the <sc>MMU</sc> do?
 
 ---
 
-```
-all problems in computer science can be solved by another level of indirection
+"_all problems in computer science can be solved by another level of indirection_"
 
-&rarr; David Wheeler
-
-```
+&rarr; [David Wheeler](https://en.wikipedia.org/wiki/David_Wheeler_(computer_scientist))
 
 ---
 
@@ -1463,7 +1458,7 @@ flush **entire** cache **<span style="background-color: darkred; color: white;">
 |---|---|---|
 | <sc>MMU</sc> after cache <br> [old <sc>ARM</sc>: <sc>ARMv4</sc>/<sc>v5</sc>] | **virtual** | **flush** entire cache |
 | <sc>MMU</sc> before cache | **physical** | nothing to flush |
-| modern <sc>L1</sc> | virtually-indexed, <br> **physically-tagged** <br> + address-space IDs [<sc>ASID</sc>s] | nothing to flush |
+| modern <sc>L1</sc> | virtually-indexed, **physically-tagged** <br> + address-space IDs [<sc>ASID</sc>s] | nothing to flush |
 ||
 
 Note:
@@ -1481,15 +1476,13 @@ simplest idea &rarr; **contiguous** allocation
 
 simplest idea &rarr; **contiguous** allocation
 
-- each process 
-    - one **contiguous** chunk of physical memory
+- each process &rarr; **one** contiguous chunk of physical memory
 
 ---
 
 simplest idea &rarr; **contiguous** allocation
 
-- each process 
-    - one **contiguous** chunk of physical memory
+- each process &rarr; **one** contiguous chunk of physical memory
 - chunk includes **everything**
     - code, data, heap, stack
 
@@ -1527,15 +1520,11 @@ look familiar?
 
 ---
 
-what can go wrong?
-
----
-
 ### contiguous allocation
 
 <img src="./img/protection/contig_4.png" height="620">
 
-**external fragmentation**!
+look familiar? &rarr; **external fragmentation**!
 
 <br>
 
@@ -1543,7 +1532,7 @@ remember the <scb>malloc()</scb> lecture
 
 ---
 
-what other problems can happen?
+but...what's the **catch**?
 
 ---
 
@@ -1587,7 +1576,7 @@ but...**very** simple hardware!
 
 ### <sc>MMU</sc> | **base + bounds**
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/basebound_1.png" height="330">
@@ -1596,7 +1585,7 @@ but...**very** simple hardware!
 
 <div>
 
-1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
+1. **check** &rarr; virtual address < bounds?
 
 </div>
 </div>
@@ -1605,7 +1594,7 @@ but...**very** simple hardware!
 
 ### <sc>MMU</sc> | **base + bounds**
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/basebound_1.png" height="330">
@@ -1614,8 +1603,8 @@ but...**very** simple hardware!
 
 <div>
 
-1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
-2. **relocate** &rarr; add process's <scb>start</scb> [relocation]
+1. **check** &rarr; virtual address < bounds?
+2. **relocate** &rarr; add process's start [relocation]
 
 </div>
 </div>
@@ -1624,7 +1613,7 @@ but...**very** simple hardware!
 
 ### <sc>MMU</sc> | **base + bounds**
 
-<div class="multicolumn" style="display: grid; grid-template-columns: 40% 60%; gap: 20px; align-items: center;">
+<div class="multicolumn" style="display: grid; grid-template-columns: 50% 50%; gap: 20px; align-items: center;">
 <div>
 
 <img src="./img/protection/basebound_1.png" height="330">
@@ -1633,8 +1622,8 @@ but...**very** simple hardware!
 
 <div>
 
-1. **check** &rarr; <scb>virt addr</scb> < <scb>bounds</scb>?
-2. **relocate** &rarr; add process's <scb>start</scb> [relocation]
+1. **check** &rarr; virtual address < bounds?
+2. **relocate** &rarr; add process's start [relocation]
 3. send to **physical** memory
 
 </div>
@@ -1846,7 +1835,7 @@ real protection &rarr; **paging** [next lecture]
 
 _e.g._ <sc>x86-64</sc> &rarr; segment bases/limits **ignored**
 - except <scb>fs</scb>/<scb>gs</scb>
-- used for **thread-local** storage
+    - used for **thread-local** storage
 
 ---
 
@@ -1898,6 +1887,10 @@ _e.g._ <sc>x86-64</sc> &rarr; segment bases/limits **ignored**
 | | must **predict** process size |
 | | external **fragmentation** |
 ||
+
+---
+
+so far &rarr; protection...
 
 ---
 

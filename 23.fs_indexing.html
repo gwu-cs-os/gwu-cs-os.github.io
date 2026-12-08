@@ -95,7 +95,11 @@ today &rarr; how do we **implement** these abstractions...
 
 ---
 
-best use of storage:
+what is the **best** use of storage?
+
+---
+
+### storage | **goals**
 
 | goal | means | measured in |
 |---|---|---|
@@ -103,7 +107,7 @@ best use of storage:
 
 ---
 
-best use of storage:
+### storage | **goals**
 
 | goal | means | measured in |
 |---|---|---|
@@ -112,7 +116,7 @@ best use of storage:
 
 ---
 
-best use of storage:
+### storage | **goals**
 
 | goal | means | measured in |
 |---|---|---|
@@ -229,13 +233,13 @@ this is **real**!
 
 ### disks | **blocks**
 
-**block** &rarr; unit of I/O seen by OS
+**<span style="background-color: darkred; color: white;">&nbsp;block&nbsp;</span>** &rarr; unit of I/O seen by OS
 
 ---
 
 ### disks | **blocks**
 
-**block** &rarr; unit of I/O seen by OS
+**<span style="background-color: darkred; color: white;">&nbsp;block&nbsp;</span>** &rarr; unit of I/O seen by OS
 
 - multiple of **sector** size
 
@@ -243,7 +247,7 @@ this is **real**!
 
 ### disks | **blocks**
 
-**block** &rarr; unit of I/O seen by OS
+**<span style="background-color: darkred; color: white;">&nbsp;block&nbsp;</span>** &rarr; unit of I/O seen by OS
 
 - multiple of **sector** size
 - block size = **page** size &rarr; convenient
@@ -252,7 +256,7 @@ this is **real**!
 
 ### disks | **blocks**
 
-**block** &rarr; unit of I/O seen by OS
+**<span style="background-color: darkred; color: white;">&nbsp;block&nbsp;</span>** &rarr; unit of I/O seen by OS
 
 - multiple of **sector** size
 - block size = **page** size &rarr; convenient
@@ -262,7 +266,7 @@ this is **real**!
 
 ### disks | **blocks**
 
-**block** &rarr; unit of I/O seen by OS
+**<span style="background-color: darkred; color: white;">&nbsp;block&nbsp;</span>** &rarr; unit of I/O seen by OS
 
 - multiple of **sector** size
 - block size = **page** size &rarr; convenient
@@ -299,7 +303,7 @@ disks are **slow**!
 
 ---
 
-disks are **slow**!
+### disks | **latency**
 
 | access | latency | relative |
 |---|---|---|
@@ -307,7 +311,7 @@ disks are **slow**!
 
 ---
 
-disks are **slow**!
+### disks | **latency**
 
 | access | latency | relative |
 |---|---|---|
@@ -316,7 +320,7 @@ disks are **slow**!
 
 ---
 
-disks are **slow**!
+### disks | **latency**
 
 | access | latency | relative |
 |---|---|---|
@@ -326,7 +330,7 @@ disks are **slow**!
 
 ---
 
-disks are **slow**!
+### disks | **latency**
 
 | access | latency | relative |
 |---|---|---|
@@ -348,8 +352,6 @@ $$t_{rot} = \frac{1}{2} \cdot \frac{60000}{RPM} \text{ ms}$$
 
 ### rotational latency | **where from?**
 
-average wait &rarr; **half** a rotation:
-
 | RPM | one rotation | average wait |
 |---|---|---|
 | <scb>5400</scb> [laptop] | <scb>11.1</scb> ms | **<scb>5.6</scb> ms** |
@@ -357,8 +359,6 @@ average wait &rarr; **half** a rotation:
 ---
 
 ### rotational latency | **where from?**
-
-average wait &rarr; **half** a rotation:
 
 | RPM | one rotation | average wait |
 |---|---|---|
@@ -368,8 +368,6 @@ average wait &rarr; **half** a rotation:
 ---
 
 ### rotational latency | **where from?**
-
-average wait &rarr; **half** a rotation:
 
 | RPM | one rotation | average wait |
 |---|---|---|
@@ -473,22 +471,29 @@ best disk access?
 
 ### caching | **layers**
 
-- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
+| layer | role |
+|---|---|
+| **VFS** | generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> <br> [last lecture] |
 
 ---
 
 ### caching | **layers**
 
-- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
-- **dentry** lookups &rarr; path operations [<scb>open()</scb>]
+| layer | role |
+|---|---|
+| **VFS** | generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> <br> [last lecture] |
+| **dentry** cache | path lookups <br> [<scb>open()</scb>] |
 
 ---
 
 ### caching | **layers**
 
-- **VFS** &rarr; generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> [last lecture]
-- **dentry** lookups &rarr; path operations [<scb>open()</scb>]
-- **buffer cache** &rarr; memory as cache for **disk blocks**
+| layer | role |
+|---|---|
+| **VFS** | generic <scb>open</scb>/<scb>read</scb>/<scb>write</scb> <br> [last lecture] |
+| **dentry** cache | path lookups <br> [<scb>open()</scb>] |
+| **buffer cache** | memory as cache for **disk blocks** |
+||
 
 ---
 
@@ -563,7 +568,7 @@ power fails **before** write reaches disk?
 
 power fails **before** write reaches disk?
 
-&rarr; data **lost**!
+data **lost**!
 
 <br>
 
@@ -689,13 +694,13 @@ sound familiar?
 
 ### **inodes**
 
-**index node** &rarr; one per file **or** directory
+**<span style="background-color: darkred; color: white;">&nbsp;index node&nbsp;</span>** &rarr; one per file **or** directory
 
 ---
 
 ### **inodes**
 
-**index node** &rarr; one per file **or** directory
+**<span style="background-color: darkred; color: white;">&nbsp;index node&nbsp;</span>** &rarr; one per file **or** directory
 
 - **metadata** &rarr; type, size, permissions, ...
 
@@ -703,7 +708,7 @@ sound familiar?
 
 ### **inodes**
 
-**index node** &rarr; one per file **or** directory
+**<span style="background-color: darkred; color: white;">&nbsp;index node&nbsp;</span>** &rarr; one per file **or** directory
 
 - **metadata** &rarr; type, size, permissions, ...
 - **where** its data blocks are
@@ -712,7 +717,7 @@ sound familiar?
 
 ### **inodes**
 
-**index node** &rarr; one per file **or** directory
+**<span style="background-color: darkred; color: white;">&nbsp;index node&nbsp;</span>** &rarr; one per file **or** directory
 
 - **metadata** &rarr; type, size, permissions, ...
 - **where** its data blocks are
@@ -722,7 +727,7 @@ sound familiar?
 
 ### **inodes**
 
-**index node** &rarr; one per file **or** directory
+**<span style="background-color: darkred; color: white;">&nbsp;index node&nbsp;</span>** &rarr; one per file **or** directory
 
 - **metadata** &rarr; type, size, permissions, ...
 - **where** its data blocks are
@@ -1750,21 +1755,29 @@ how big can a file get?
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
 
 ---
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
-- <scb>$N$</scb> &rarr; levels
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
+| <scb>$N$</scb> | levels | <scb>1</scb>, <scb>2</scb>, <scb>3</scb>, ... |
+||
 
 ---
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
-- <scb>$N$</scb> &rarr; levels
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
+| <scb>$N$</scb> | levels | <scb>1</scb>, <scb>2</scb>, <scb>3</scb>, ... |
+||
 
 $$blocks_{max} = Z^N$$
 
@@ -1940,21 +1953,29 @@ how big can a file get?
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
 
 ---
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
-- <scb>$N, M, X, Y$</scb> &rarr; direct, single, double, triple
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
+| <scb>$N, M, X, Y$</scb> | direct, single, double, triple | xv6: <scb>12, 1, 0, 0</scb> <br> ext2: <scb>12, 1, 1, 1</scb> |
+||
 
 ---
 
 how big can a file get?
 
-- <scb>$Z$</scb> &rarr; entries per index block
-- <scb>$N, M, X, Y$</scb> &rarr; direct, single, double, triple
+| symbol | meaning | value |
+|---|---|---|
+| <scb>$Z$</scb> | entries per index block | <scb>BSIZE / 4</scb> <br> [xv6: <scb>128</scb>] |
+| <scb>$N, M, X, Y$</scb> | direct, single, double, triple | xv6: <scb>12, 1, 0, 0</scb> <br> ext2: <scb>12, 1, 1, 1</scb> |
+||
 
 $$blocks_{max} = N + M \cdot Z + X \cdot Z^2 + Y \cdot Z^3$$
 
@@ -2862,15 +2883,19 @@ how much space does it take?
 
 how much space does it take?
 
-- one bit per <scb>4</scb> KiB block
+| case | calculation | result |
+|---|---|---|
+| per block | <scb>1</scb> bit per <scb>4</scb> KiB block <br> $\frac{1}{4096 \cdot 8}$ | $\approx 0.003\%$ |
 
 ---
 
 how much space does it take?
 
-- one bit per <scb>4</scb> KiB block
-
-$$\frac{1}{4096 \cdot 8} \approx 0.003\%$$ &rarr; <scb>1</scb> TiB disk &rarr; <scb>32</scb> MiB bitmap
+| case | calculation | result |
+|---|---|---|
+| per block | <scb>1</scb> bit per <scb>4</scb> KiB block <br> $\frac{1}{4096 \cdot 8}$ | $\approx 0.003\%$ |
+| <scb>1</scb> TiB disk | $2^{40} / 2^{12} = 2^{28}$ bits | <scb>32</scb> MiB |
+||
 
 ---
 
@@ -3487,7 +3512,9 @@ see [File Allocation Table](https://en.wikipedia.org/wiki/File_Allocation_Table)
 
 block = <scb>100</scb> B, index holds <scb>10</scb> entries:
 
-- max file &rarr; $100 \times 10 = 1000$ B
+| case | calculation | result |
+|---|---|---|
+| max file | $100 \times 10$ | <scb>1000</scb> B |
 
 ---
 
@@ -3495,8 +3522,11 @@ block = <scb>100</scb> B, index holds <scb>10</scb> entries:
 
 block = <scb>100</scb> B, index holds <scb>10</scb> entries:
 
-- max file &rarr; $100 \times 10 = 1000$ B
-- which block holds offset <scb>365</scb>?
+| case | calculation | result |
+|---|---|---|
+| max file | $100 \times 10$ | <scb>1000</scb> B |
+
+which block holds offset <scb>365</scb>?
 
 ---
 
@@ -3508,9 +3538,29 @@ block = <scb>100</scb> B, index holds <scb>10</scb> entries:
 
 ### example | **offset 365**
 
-$$\text{entry} = \lfloor 365 / 100 \rfloor = 3 \qquad \text{byte} = 365 \bmod 100 = 65$$
+| case | calculation | result |
+|---|---|---|
+| index entry | $\lfloor 365 / 100 \rfloor$ | <scb>3</scb> |
 
-entry <scb>3</scb> &rarr; disk block <scb>10</scb>
+---
+
+### example | **offset 365**
+
+| case | calculation | result |
+|---|---|---|
+| index entry | $\lfloor 365 / 100 \rfloor$ | <scb>3</scb> |
+| byte in block | $365 \bmod 100$ | <scb>65</scb> |
+
+---
+
+### example | **offset 365**
+
+| case | calculation | result |
+|---|---|---|
+| index entry | $\lfloor 365 / 100 \rfloor$ | <scb>3</scb> |
+| byte in block | $365 \bmod 100$ | <scb>65</scb> |
+| disk block | index entry <scb>3</scb> | **<scb>10</scb>** |
+||
 
 ---
 
@@ -3518,7 +3568,9 @@ entry <scb>3</scb> &rarr; disk block <scb>10</scb>
 
 block = $2^{12}$ B, index holds $2^{8}$ entries:
 
-- max file &rarr; $2^{12} \times 2^{8} = 2^{20}$ B = <scb>1</scb> MiB
+| case | calculation | result |
+|---|---|---|
+| max file | $2^{12} \times 2^{8} = 2^{20}$ | <scb>1</scb> MiB |
 
 ---
 
@@ -3526,8 +3578,11 @@ block = $2^{12}$ B, index holds $2^{8}$ entries:
 
 block = $2^{12}$ B, index holds $2^{8}$ entries:
 
-- max file &rarr; $2^{12} \times 2^{8} = 2^{20}$ B = <scb>1</scb> MiB
-- which entry holds offset <scb>0xBEEF</scb>?
+| case | calculation | result |
+|---|---|---|
+| max file | $2^{12} \times 2^{8} = 2^{20}$ | <scb>1</scb> MiB |
+
+which entry holds offset <scb>0xBEEF</scb>?
 
 ---
 
@@ -3537,6 +3592,24 @@ block = $2^{12}$ B, index holds $2^{8}$ entries:
 
 Note:
 - The ODP's "Values larger than 2^12 = 0xB000" means: the bits ABOVE the low 12 bits (0xBEEF >> 12 = 0xB) select the index entry; the low 12 bits (0xEEF) are the byte offset in the block. Computed: entry 11, byte 3823.
+
+---
+
+### example | **offset 0xBEEF**
+
+| case | calculation | result |
+|---|---|---|
+| index entry | <scb>0xBEEF &gt;&gt; 12</scb> | <scb>0xB</scb> = <scb>11</scb> |
+
+---
+
+### example | **offset 0xBEEF**
+
+| case | calculation | result |
+|---|---|---|
+| index entry | <scb>0xBEEF &gt;&gt; 12</scb> | <scb>0xB</scb> = <scb>11</scb> |
+| byte in block | <scb>0xBEEF &amp; 0xFFF</scb> | <scb>0xEEF</scb> = <scb>3823</scb> |
+||
 
 ---
 
@@ -3591,7 +3664,7 @@ same idea as **page tables**!
 | **UFS** [BSD FFS] | <scb>1984</scb> | <scb>12</scb> direct + single/double/triple indirect |
 | **ext2** | <scb>1993</scb> | **same** combined index |
 | **ext3** | <scb>2001</scb> | same index + **journal** |
-| **ext4** | <scb>2008</scb> | **extents** [old index still readable] |
+| **ext4** | <scb>2008</scb> | **extents** <br> [old index still readable] |
 ||
 
 ---

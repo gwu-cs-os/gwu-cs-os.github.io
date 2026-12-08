@@ -208,7 +208,7 @@ what does a **disk** look like to the OS?
 
 <img src="./img/fs_api/disk_sectors.png" height="420">
 
-OS groups sectors &rarr; **blocks** [_e.g._ <scb>4</scb> KiB, like page frames]
+- OS groups sectors &rarr; **blocks** [_e.g._ <scb>4</scb> KiB, like page frames]
 
 Note:
 - Lecture: 'sectors are usually 512 bytes'. Most drives since ~2011 use 4 KiB physical sectors (Advanced Format) and many still emulate 512 B logical sectors (512e).
@@ -281,25 +281,29 @@ answer &rarr; **<span style="background-color: darkred; color: white;">&nbsp; fi
 |||
 |---|---|
 | **logical** storage unit | collection of **related** data |
-| **generic** storage | **untyped** sequence of bytes |
+| **generic** storage | **<span style="background-color: darkred; color: white;">&nbsp;untyped&nbsp;</span>** sequence of bytes |
 ||
 
 ---
 
-untyped bytes &rarr; can hold **anything**:
+untyped bytes &rarr; can hold **anything**!
+
+---
+
+### files | **contents**
 
 - binaries [executables, media]
 
 ---
 
-untyped bytes &rarr; can hold **anything**:
+### files | **contents**
 
 - binaries [executables, media]
 - text [ASCII, UTF-8]
 
 ---
 
-untyped bytes &rarr; can hold **anything**:
+### files | **contents**
 
 - binaries [executables, media]
 - text [ASCII, UTF-8]
@@ -307,7 +311,7 @@ untyped bytes &rarr; can hold **anything**:
 
 ---
 
-untyped bytes &rarr; can hold **anything**:
+### files | **contents**
 
 - binaries [executables, media]
 - text [ASCII, UTF-8]
@@ -631,13 +635,13 @@ names are often **hierarchical**...
 
 ---
 
-directory namespace &rarr; goals:
+### directory namespace | **goals**
 
 - **efficiently** locate, identify, group files
 
 ---
 
-directory namespace &rarr; goals:
+### directory namespace | **goals**
 
 - **efficiently** locate, identify, group files
 - useful for **both** OS and users
@@ -837,16 +841,21 @@ how do we **use** this namespace?
 
 ---
 
-two namespaces:
+### directory API | **two namespaces**
 
-- **paths** &rarr; absolute [<scb>/a/b/c.txt</scb>] or relative [<scb>b/c.txt</scb>]
+| namespace | names | example |
+|---|---|---|
+| **paths** | absolute <br> relative | <scb>/a/b/c.txt</scb> <br> <scb>b/c.txt</scb> |
 
 ---
 
-two namespaces:
+### directory API | **two namespaces**
 
-- **paths** &rarr; absolute [<scb>/a/b/c.txt</scb>] or relative [<scb>b/c.txt</scb>]
-- **directory streams** &rarr; <scb>DIR *</scb> [wraps an fd]
+| namespace | names | example |
+|---|---|---|
+| **paths** | absolute <br> relative | <scb>/a/b/c.txt</scb> <br> <scb>b/c.txt</scb> |
+| **directory streams** | <scb>DIR *</scb> | wraps an **fd** |
+||
 
 ---
 
@@ -1278,20 +1287,20 @@ how do the two namespaces **interact**?
 
 ---
 
-<scb>fd = open(p)</scb>:
+### <scb>fd = open(p)</scb> | **steps**
 
 1. **locate** <scb>p</scb> in directory hierarchy
 
 ---
 
-<scb>fd = open(p)</scb>:
+### <scb>fd = open(p)</scb> | **steps**
 
 1. **locate** <scb>p</scb> in directory hierarchy
 2. **check** permissions on <scb>p</scb>
 
 ---
 
-<scb>fd = open(p)</scb>:
+### <scb>fd = open(p)</scb> | **steps**
 
 1. **locate** <scb>p</scb> in directory hierarchy
 2. **check** permissions on <scb>p</scb>
@@ -1482,20 +1491,26 @@ $ cat grades.txt | awk '{print $4}' | sort
 
 ### example | **pipeline**
 
-- <scb>fd 0</scb> &rarr; standard **input**, <scb>fd 1</scb> &rarr; standard **output**
+- by convention:
+    - <scb>fd 0</scb> &rarr; standard **input**
+    - <scb>fd 1</scb> &rarr; standard **output**
 
 ---
 
 ### example | **pipeline**
 
-- <scb>fd 0</scb> &rarr; standard **input**, <scb>fd 1</scb> &rarr; standard **output**
+- by convention:
+    - <scb>fd 0</scb> &rarr; standard **input**
+    - <scb>fd 1</scb> &rarr; standard **output**
 - cat's <scb>fd 1</scb> &rarr; pipe &rarr; awk's <scb>fd 0</scb>
 
 ---
 
 ### example | **pipeline**
 
-- <scb>fd 0</scb> &rarr; standard **input**, <scb>fd 1</scb> &rarr; standard **output**
+- by convention:
+    - <scb>fd 0</scb> &rarr; standard **input**
+    - <scb>fd 1</scb> &rarr; standard **output**
 - cat's <scb>fd 1</scb> &rarr; pipe &rarr; awk's <scb>fd 0</scb>
 - only <scb>cat</scb> opens a **file** [<scb>fd 3</scb>]
 
@@ -1503,7 +1518,9 @@ $ cat grades.txt | awk '{print $4}' | sort
 
 ### example | **pipeline**
 
-- <scb>fd 0</scb> &rarr; standard **input**, <scb>fd 1</scb> &rarr; standard **output**
+- by convention:
+    - <scb>fd 0</scb> &rarr; standard **input**
+    - <scb>fd 1</scb> &rarr; standard **output**
 - cat's <scb>fd 1</scb> &rarr; pipe &rarr; awk's <scb>fd 0</scb>
 - only <scb>cat</scb> opens a **file** [<scb>fd 3</scb>]
 - common language &rarr; **text**
@@ -1690,9 +1707,8 @@ read(fd)     : "still here!"
 
 ### file descriptors | **offset**
 
-kernel tracks **current position** per open file
-
-without fds &rarr; pass the offset to **every** call?
+- kernel tracks **current position** per open file
+- without fds &rarr; pass the offset to **every** call?
 
 ---
 
@@ -1844,7 +1860,7 @@ fork      : child read 1 byte -> parent's fd=3 now at 4
 
 ### file descriptors | **efficiency**
 
-path per call &rarr; walk **every** directory + check permissions
+- path per call &rarr; walk **every** directory + check permissions
 
 ---
 
@@ -1952,7 +1968,11 @@ fstat(fd)  :   171 ns/call
 
 <font size="6">[64-bit ARM <sc>Linux</sc>, overlay file system in a container]</font>
 
-12 components &rarr; **2.5x** slower, even with everything **cached**!
+<br>
+
+| call | per call | vs <scb>fstat(fd)</scb> |
+|---|---|---|
+| <scb>fstat(fd)</scb> | <scb>171</scb> ns | <scb>1x</scb> |
 
 ---
 
@@ -1966,7 +1986,57 @@ fstat(fd)  :   171 ns/call
 
 <font size="6">[64-bit ARM <sc>Linux</sc>, overlay file system in a container]</font>
 
-12 components &rarr; **2.5x** slower, even with everything **cached**!
+<br>
+
+| call | per call | vs <scb>fstat(fd)</scb> |
+|---|---|---|
+| <scb>fstat(fd)</scb> | <scb>171</scb> ns | <scb>1x</scb> |
+| <scb>stat(path)</scb> <br> [<scb>12</scb> components] | <scb>425</scb> ns | $\frac{425}{171} \approx$ **2.5x** |
+||
+
+---
+
+### efficiency | **output**
+
+```
+$ ./path_cost
+stat(path) :   425 ns/call
+fstat(fd)  :   171 ns/call
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, overlay file system in a container]</font>
+
+<br>
+
+| call | per call | vs <scb>fstat(fd)</scb> |
+|---|---|---|
+| <scb>fstat(fd)</scb> | <scb>171</scb> ns | <scb>1x</scb> |
+| <scb>stat(path)</scb> <br> [<scb>12</scb> components] | <scb>425</scb> ns | $\frac{425}{171} \approx$ **2.5x** |
+||
+
+**2.5x** slower, even with everything **cached**!
+
+---
+
+### efficiency | **output**
+
+```
+$ ./path_cost
+stat(path) :   425 ns/call
+fstat(fd)  :   171 ns/call
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc>, overlay file system in a container]</font>
+
+<br>
+
+| call | per call | vs <scb>fstat(fd)</scb> |
+|---|---|---|
+| <scb>fstat(fd)</scb> | <scb>171</scb> ns | <scb>1x</scb> |
+| <scb>stat(path)</scb> <br> [<scb>12</scb> components] | <scb>425</scb> ns | $\frac{425}{171} \approx$ **2.5x** |
+||
+
+**2.5x** slower, even with everything **cached**!
 
 <scb>open()</scb> once &rarr; pay for the walk **once**
 
@@ -2450,6 +2520,12 @@ one more thing &rarr; when is data **on** the disk?
 one more thing &rarr; when is data **on** the disk?
 
 - <scb>write()</scb> returns once data is in **memory** [page cache]
+
+---
+
+one more thing &rarr; when is data **on** the disk?
+
+- <scb>write()</scb> returns once data is in **memory** [page cache]
 - <scb>fsync(fd)</scb> &rarr; waits until it is on the **device**
 
 ---
@@ -2540,7 +2616,47 @@ write() + fsync():    502.0 us/call
 
 <font size="6">[64-bit ARM <sc>Linux</sc> container; virtual disk &rarr; real numbers vary a lot]</font>
 
-durability costs **~300x**!
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>1.5</scb> &micro;s | <scb>1x</scb> |
+
+---
+
+### durability | **output**
+
+```
+$ ./fsync_cost
+write()          :      1.5 us/call
+write() + fsync():    502.0 us/call
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc> container; virtual disk &rarr; real numbers vary a lot]</font>
+
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>1.5</scb> &micro;s | <scb>1x</scb> |
+| <scb>write()</scb> + <scb>fsync()</scb> | <scb>502</scb> &micro;s | $\frac{502}{1.5} \approx$ **335x** |
+||
+
+---
+
+### durability | **output**
+
+```
+$ ./fsync_cost
+write()          :      1.5 us/call
+write() + fsync():    502.0 us/call
+```
+
+<font size="6">[64-bit ARM <sc>Linux</sc> container; virtual disk &rarr; real numbers vary a lot]</font>
+
+| call | per call | vs <scb>write()</scb> |
+|---|---|---|
+| <scb>write()</scb> | <scb>1.5</scb> &micro;s | <scb>1x</scb> |
+| <scb>write()</scb> + <scb>fsync()</scb> | <scb>502</scb> &micro;s | $\frac{502}{1.5} \approx$ **335x** |
+||
+
+durability costs **~335x**!
 
 [crash before <scb>fsync</scb>? &rarr; **crash consistency**, later]
 

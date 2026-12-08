@@ -132,7 +132,9 @@ let's look at a **simple** file system
 
 <img src="./img/fs_consistency/layout_1.png" height="380">
 
-- **inode** bitmap + **block** bitmap &rarr; start of disk
+| structure | where/what |
+|---|---|
+| **inode** bitmap + **block** bitmap | start of disk |
 
 ---
 
@@ -140,18 +142,11 @@ let's look at a **simple** file system
 
 <img src="./img/fs_consistency/layout_1.png" height="380">
 
-- **inode** bitmap + **block** bitmap &rarr; start of disk
-- inodes &rarr; simple **in-inode** index of <scb>N</scb> blocks
-
----
-
-### simple file system | **layout**
-
-<img src="./img/fs_consistency/layout_1.png" height="380">
-
-- **inode** bitmap + **block** bitmap &rarr; start of disk
-- inodes &rarr; simple **in-inode** index of <scb>N</scb> blocks
-    - <scb>perm</scb>, <scb>sz</scb>, <scb>data[...]</scb>
+| structure | where/what |
+|---|---|
+| **inode** bitmap + **block** bitmap | start of disk |
+| **inodes** | simple **in-inode** index of <scb>N</scb> blocks <br> [<scb>perm</scb>, <scb>sz</scb>, <scb>data[...]</scb>] |
+||
 
 ---
 
@@ -1069,26 +1064,20 @@ so...is <scb>fsck</scb> good enough?
 
 ### journaling | **two stages**
 
-break modifications into **two** stages:
-
-1. write changes **to be made** &rarr; into a **log** [journal]
+1. write changes **to be made** &rarr; into a **<span style="background-color: darkred; color: white;">&nbsp; log &nbsp;</span>** [journal]
 
 ---
 
 ### journaling | **two stages**
 
-break modifications into **two** stages:
-
-1. write changes **to be made** &rarr; into a **log** [journal]
+1. write changes **to be made** &rarr; into a **<span style="background-color: darkred; color: white;">&nbsp; log &nbsp;</span>** [journal]
 2. make changes &rarr; to inodes/data **on disk**
 
 ---
 
 ### journaling | **two stages**
 
-break modifications into **two** stages:
-
-1. write changes **to be made** &rarr; into a **log** [journal]
+1. write changes **to be made** &rarr; into a **<span style="background-color: darkred; color: white;">&nbsp; log &nbsp;</span>** [journal]
 2. make changes &rarr; to inodes/data **on disk**
 
 journal &rarr; also **on disk** [ring buffer at start]
@@ -1856,7 +1845,46 @@ header <scb>n = 0</scb> &rarr; nothing to replay
 
 - <scb>begin_op()</scb>/<scb>end_op()</scb> &rarr; bracket **every** FS system call
 - <scb>log_write()</scb> replaces <scb>bwrite()</scb>
-- big writes &rarr; split: $\frac{10-1-1-2}{2} \times 512 = 1536$ bytes per transaction
+- big writes &rarr; split into **several** transactions
+
+---
+
+### <scb>xv6</scb> | **max bytes per transaction** [<scb>filewrite()</scb>]
+
+| step | calculation | result |
+|---|---|---|
+| log blocks per op | <scb>MAXOPBLOCKS</scb> | <scb>10</scb> |
+
+---
+
+### <scb>xv6</scb> | **max bytes per transaction** [<scb>filewrite()</scb>]
+
+| step | calculation | result |
+|---|---|---|
+| log blocks per op | <scb>MAXOPBLOCKS</scb> | <scb>10</scb> |
+| minus inode, indirect, <br> <scb>2</scb> blocks slop | $10 - 1 - 1 - 2$ | <scb>6</scb> |
+
+---
+
+### <scb>xv6</scb> | **max bytes per transaction** [<scb>filewrite()</scb>]
+
+| step | calculation | result |
+|---|---|---|
+| log blocks per op | <scb>MAXOPBLOCKS</scb> | <scb>10</scb> |
+| minus inode, indirect, <br> <scb>2</scb> blocks slop | $10 - 1 - 1 - 2$ | <scb>6</scb> |
+| each data block may <br> also dirty a **bitmap** block | $6 / 2$ | <scb>3</scb> data blocks |
+
+---
+
+### <scb>xv6</scb> | **max bytes per transaction** [<scb>filewrite()</scb>]
+
+| step | calculation | result |
+|---|---|---|
+| log blocks per op | <scb>MAXOPBLOCKS</scb> | <scb>10</scb> |
+| minus inode, indirect, <br> <scb>2</scb> blocks slop | $10 - 1 - 1 - 2$ | <scb>6</scb> |
+| each data block may <br> also dirty a **bitmap** block | $6 / 2$ | <scb>3</scb> data blocks |
+| bytes per transaction | $3 \times 512$ | **<scb>1536</scb>** B |
+||
 
 ---
 
@@ -2053,7 +2081,7 @@ Note:
 | pros | cons |
 |---|---|
 | **consistent** after every root update | copy all the way **up** &rarr; many writes |
-| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** <br> [garbage] |
 
 ---
 
@@ -2062,8 +2090,8 @@ Note:
 | pros | cons |
 |---|---|
 | **consistent** after every root update | copy all the way **up** &rarr; many writes |
-| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
-| writes are **parallel** [no ordering until root] | hard to keep data **contiguous** |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** <br> [garbage] |
+| writes are **parallel** <br> [no ordering until root] | hard to keep data **contiguous** |
 
 ---
 
@@ -2072,9 +2100,9 @@ Note:
 | pros | cons |
 |---|---|
 | **consistent** after every root update | copy all the way **up** &rarr; many writes |
-| **no** journal, **no** double writes | old copies &rarr; need **freeing** [garbage] |
-| writes are **parallel** [no ordering until root] | hard to keep data **contiguous** |
-| **free** snapshots [keep old root!] |  |
+| **no** journal, **no** double writes | old copies &rarr; need **freeing** <br> [garbage] |
+| writes are **parallel** <br> [no ordering until root] | hard to keep data **contiguous** |
+| **free** snapshots <br> [keep old root!] |  |
 ||
 
 ---
@@ -2376,11 +2404,11 @@ temp+rename, no crash        finished -> config.txt = "port=8080;host=new.exampl
 
 ---
 
-### **consistency** | in general
+### consistency | **in general**
 
 ---
 
-### **consistency** | in general
+### consistency | **in general**
 
 separate:
 
@@ -2388,7 +2416,7 @@ separate:
 
 ---
 
-### **consistency** | in general
+### consistency | **in general**
 
 separate:
 
@@ -2397,7 +2425,7 @@ separate:
 
 ---
 
-### **consistency** | in general
+### consistency | **in general**
 
 separate:
 
